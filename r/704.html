@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>【非公式】地方裁判所委員会規則</title>
+<style>
+:root{
+  --paper:#ffffff;
+  --ink:#16181d;
+  --sub:#5f6875;
+  --rule:#dde2e9;
+  --chrome:#f4f6f9;
+  --accent:#14538a;
+  --accent-weak:#e7eff7;
+  --mark:#ffe08a;
+  --mark-live:#ff9d3d;
+  --gothic:"Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif;
+  --mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:5.5rem}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--mincho);font-size:17px;line-height:1.9;
+  text-rendering:optimizeLegibility;
+}
+
+/* ---------------------------------------------------------------- ヘッダ */
+.top{
+  position:sticky;top:0;z-index:30;background:var(--chrome);
+  border-bottom:1px solid var(--rule);font-family:var(--gothic);
+}
+.top-inner{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap;padding:.7rem 1.2rem}
+.law-title{font-size:1.12rem;font-weight:700;letter-spacing:.02em;margin:0}
+.law-number{font-size:.8rem;color:var(--sub);margin-left:.2rem}
+.top-tools{margin-left:auto;display:flex;align-items:center;gap:.5rem}
+.search-box{display:flex;align-items:center;gap:.35rem;background:var(--paper);
+  border:1px solid var(--rule);border-radius:2px;padding:.25rem .5rem}
+.search-box input{border:0;outline:0;font:inherit;font-size:.85rem;width:14rem;background:transparent;color:inherit}
+.hit-count{font-size:.78rem;color:var(--sub);min-width:4.2rem;text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;font-family:var(--gothic);cursor:pointer}
+.btn{background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+  color:var(--ink);font-size:.78rem;padding:.28rem .6rem;line-height:1.4}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crumb{padding:.3rem 1.2rem;border-top:1px solid var(--rule);background:var(--paper);
+  font-family:var(--gothic);font-size:.78rem;color:var(--sub);min-height:1.7rem}
+
+/* ------------------------------------------------------------------ 骨格 */
+.wrap{display:grid;grid-template-columns:19rem minmax(0,1fr);align-items:start}
+.toc{
+  position:sticky;top:5.6rem;max-height:calc(100vh - 5.6rem);overflow-y:auto;
+  border-right:1px solid var(--rule);padding:1rem .6rem 4rem 1.2rem;
+  font-family:var(--gothic);font-size:.83rem;line-height:1.65;
+}
+.toc h2{font-size:.75rem;color:var(--sub);font-weight:700;margin:0 0 .6rem}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:block;color:var(--ink);text-decoration:none;padding:.16rem .4rem;border-radius:2px}
+.toc a:hover{background:var(--accent-weak);color:var(--accent)}
+.toc a.current{background:var(--accent-weak);color:var(--accent);font-weight:700}
+.toc .div-1>a,.toc .div-2>a{font-weight:700}
+.toc .div-2{margin-top:.5rem}
+.toc .div-3,.toc .div-4,.toc .div-5{margin-top:.25rem}
+.toc .lv-art{padding-left:.9rem}
+.toc .lv-art.hidden,.toc .lv-div.hidden{display:none}
+.toc-toggle{background:none;border:0;color:var(--sub);padding:0 .3rem;font-size:.75rem}
+
+.doc{padding:2.2rem 2rem 8rem;max-width:44em}
+.doc-head{border-bottom:2px solid var(--ink);padding-bottom:.8rem;margin-bottom:2rem}
+.doc-head h1{font-size:1.5rem;margin:0 0 .3rem;letter-spacing:.04em}
+.doc-head .meta{font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
+
+/* ------------------------------------------------------------------ 条文 */
+.div-head{font-family:var(--gothic);margin:2.6rem 0 1rem;scroll-margin-top:6rem}
+.div-head .lbl{color:var(--accent);font-weight:700}
+h2.div-head{font-size:1.12rem;border-bottom:1px solid var(--rule);padding-bottom:.35rem}
+h3.div-head{font-size:1.02rem}
+h4.div-head,h5.div-head,h6.div-head{font-size:.95rem}
+
+.art{position:relative;padding-left:2.6rem;margin:1.5rem 0 1.9rem;scroll-margin-top:6rem}
+.art:target{background:var(--accent-weak);box-shadow:-.4rem 0 0 var(--accent);border-radius:2px}
+.art-tools{position:absolute;left:0;top:.25rem;display:flex;flex-direction:column;gap:.2rem;
+  visibility:hidden}
+.art:hover .art-tools,.art:focus-within .art-tools,.art:target .art-tools{visibility:visible}
+.art-tools button,.art-tools a{background:none;border:0;color:var(--sub);font-size:.72rem;
+  font-family:var(--gothic);padding:.1rem .2rem;border-radius:2px;text-decoration:none;
+  white-space:nowrap;display:block}
+.art-tools button:hover,.art-tools a:hover{color:var(--accent);background:var(--accent-weak)}
+.raw h3 .src{font-size:.75rem;font-weight:400;color:var(--sub);margin-left:.5rem}
+.doc-head .src{color:var(--accent);text-decoration:none}
+.doc-head .src:hover{text-decoration:underline}
+.caption{font-family:var(--gothic);font-size:.88rem;font-weight:700;color:var(--sub);margin:0 0 .1rem}
+.amend-note{font-family:var(--gothic);font-size:.78rem;font-weight:400;color:var(--sub);margin:.1rem 0 0;text-align:right}
+h2 .amend-note,h3 .amend-note,h4 .amend-note,h5 .amend-note,h6 .amend-note{display:inline;text-align:left}
+.art-no{font-family:var(--gothic);font-weight:700;color:var(--accent);text-decoration:none;margin-right:.55em}
+.art-no:hover{text-decoration:underline}
+.para{margin:.35rem 0;text-indent:0}
+.para+.para{margin-top:.55rem}
+.pno{font-family:var(--gothic);color:var(--sub);font-size:.9em;margin-right:.5em;font-variant-numeric:tabular-nums}
+.deleted .body-text{color:var(--sub)}
+.art.noarticle .para{margin-top:0}
+
+ol.items{list-style:none;margin:.35rem 0 .35rem 1.1em;padding:0}
+ol.items>li{display:grid;grid-template-columns:2.4em minmax(0,1fr);margin:.2rem 0}
+ol.items .mk{font-family:var(--gothic);font-size:.9em;color:var(--sub);margin-right:.4em}
+ol.items ol.items{grid-column:1/-1;margin-left:1.2em}
+ol.items ol.items>li{grid-template-columns:2em minmax(0,1fr)}
+
+.raw{margin:1.6rem 0;scroll-margin-top:6rem}
+.raw h3{font-family:var(--gothic);font-size:1rem;margin:0 0 .4rem}
+.raw pre{font-family:var(--mincho);white-space:pre-wrap;margin:0;padding:.7rem .9rem;
+  background:var(--chrome);border:1px solid var(--rule);font-size:.92rem;line-height:1.75}
+
+.notes{margin:2.5rem 0 0;padding:.8rem 1rem;background:var(--chrome);
+  border-left:3px solid var(--accent);font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
+.notes p{margin:0 0 .3rem;font-weight:700;color:var(--ink)}
+.notes ul{margin:0;padding-left:1.2rem}
+.foot{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);
+  font-family:var(--gothic);font-size:.75rem;color:var(--sub)}
+
+a.ref{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+a.ref:hover{color:var(--accent);border-bottom-color:var(--accent)}
+a.ref-egov{border-bottom-style:dotted}
+a.ref-rule{border-bottom-color:var(--accent)}
+mark{background:var(--mark);color:inherit;padding:0 .05em}
+mark.live{background:var(--mark-live)}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);
+  background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
+  padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:60;display:none}
+.toast.show{display:block}
+
+.toc-open{display:none}
+@media (max-width:900px){
+  body{font-size:16px}
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .toc{position:fixed;inset:5.6rem auto 0 0;width:82vw;max-width:20rem;background:var(--paper);
+    z-index:25;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);max-height:none;height:calc(100vh - 5.6rem);
+    display:none}
+  .toc.open{display:block}
+  .toc-open{display:inline-block}
+  .doc{padding:1.4rem 1.1rem 6rem}
+  .search-box input{width:8rem}
+  .art-tools{opacity:1;position:static;flex-direction:row;justify-content:flex-end;margin-bottom:.15rem}
+  .art-tools button,.art-tools a{border:1px solid var(--rule);border-radius:2px;
+    padding:.1rem .45rem;display:inline-block}
+  .art{padding-left:0}
+}
+
+@media print{
+  .top,.toc,.art-tools,.crumb,.toast{display:none!important}
+  a.ref{border-bottom:0}
+  .wrap{display:block}
+  .doc{max-width:none;padding:0}
+  body{font-size:10.5pt;line-height:1.7}
+  .art{page-break-inside:avoid}
+}
+
+.anchor-alias{position:absolute;scroll-margin-top:6rem}
+/* 非公式の注意書きとトップへ戻る ここから */
+.crumb-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-top:.25rem;padding-bottom:.25rem}
+.crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
+.crumb-row .unofficial-badge{text-decoration:none;font-size:.7rem;padding:0 .4rem}
+#unofficial{scroll-margin-top:6rem}
+.home-link{display:inline-block;background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+  color:var(--accent);font-family:var(--gothic);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;
+  text-decoration:none;white-space:nowrap}
+.home-link:hover{border-color:var(--accent);background:var(--accent-weak)}
+.unofficial-badge{display:inline-block;font-family:var(--gothic);font-size:.72rem;font-weight:700;
+  color:#8a4b00;background:#fff4d6;border:1px solid #e6c36a;border-radius:2px;
+  padding:.05rem .45rem;line-height:1.5;white-space:nowrap}
+.unofficial{font-family:var(--gothic);font-size:.85rem;line-height:1.75;color:var(--ink);
+  background:#fffaf0;border:1px solid #e6c36a;border-left:.4rem solid #d9a520;border-radius:2px;
+  padding:.7rem 1rem;margin:0 0 2rem}
+.unofficial strong{color:#8a4b00}
+.unofficial p{margin:0}
+.unofficial p+p{margin-top:.3rem}
+.unofficial a{color:var(--accent)}
+.page-warning{font-family:var(--gothic);font-size:.9rem;line-height:1.75;color:#5c0d0d;
+  background:#fdecec;border:1px solid #d98a8a;border-left:.4rem solid #b3261e;border-radius:2px;
+  padding:.7rem 1rem;margin:-1rem 0 2rem}
+.page-warning strong{color:#b3261e}
+.page-warning p{margin:0}
+.page-warning a{color:#8a1c16}
+.lapse-note{color:var(--sub);margin:.6rem 0 1rem 2.6rem}
+.doc-foot{font-family:var(--gothic);font-size:.85rem;border-top:1px solid var(--rule);
+  margin-top:4rem;padding-top:1.2rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center}
+.doc-foot .note{color:var(--sub);font-size:.8rem}
+.doc-foot .note a{color:var(--accent)}
+@media print{
+  .doc-foot .home-link{display:none}
+  .unofficial{background:none;border:1px solid #000;border-left:1px solid #000}
+  .page-warning{background:none;border:2px solid #000}
+}
+/* 非公式の注意書きとトップへ戻る ここまで */
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <button type="button" class="btn toc-open" id="toc-open">目次</button>
+    <h1 class="law-title">地方裁判所委員会規則</h1>
+    <span class="law-number">平成15年4月2日最高裁判所規則第9号　／　平成15年8月1日施行</span>
+    <div class="top-tools">
+      <div class="search-box">
+        <input type="search" id="q" placeholder="条文を検索（/ キー）" aria-label="条文を検索">
+        <span class="hit-count" id="hits"></span>
+      </div>
+      <button type="button" class="btn" id="prev" title="前の該当箇所">前</button>
+      <button type="button" class="btn" id="next" title="次の該当箇所">次</button>
+      <button type="button" class="btn" id="numeral" aria-pressed="false"
+        title="条番号の表記を切り替える">123</button>
+    </div>
+  </div>
+  <div class="crumb crumb-row">
+    <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）に戻ります">← 規則集トップ</a>
+    <a class="unofficial-badge" href="#unofficial" title="裁判所の公式ページではありません。正確な内容は原本PDFで確認してください。">非公式</a>
+    <span id="crumb"></span>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="toc" id="toc" aria-label="目次">
+    <h2>目次</h2>
+    <ul><li class="lv-art" data-text="第一条1条設置設置地方裁判所の運営に広く国民の意見を反映させるため、地方裁判所に地方裁判所委員会（以下「委員会」という。）を置く。"><a href="#a1">第一条　設置</a></li><li class="lv-art" data-text="第二条2条所掌事務所掌事務委員会は、当該委員会を置く地方裁判所の運営（その管轄区域内の簡易裁判所の運営を含む。）に関し、当該地方裁判所の諮問に応ずるとともに、当該地方裁判所に対して意見を述べるものとする。"><a href="#a2">第二条　所掌事務</a></li><li class="lv-art" data-text="第三条3条組織組織委員会は、委員十五人以内で組織する。ただし、最高裁判所が必要と認める場合には、二十五人に達するまで委員の数を増加することができる。"><a href="#a3">第三条　組織</a></li><li class="lv-art" data-text="第四条4条委員の任命委員の任命委員は、次に掲げる者のうちから、第二条に規定する地方裁判所が任命する。一当該地方裁判所の管轄区域内において居住し、又は執務する学識経験者二当該地方裁判所を設立の基準とする弁護士会に所属する弁護士三当該地方裁判所に対応する地方検察庁又は当該地方裁判所の管轄区域内の簡易裁判所に対応する区検察庁の検察官四当該地方裁判所又はその管轄区域内の簡易裁判所の裁判官"><a href="#a4">第四条　委員の任命</a></li><li class="lv-art" data-text="第五条5条委員の任期等委員の任期等委員の任期は、二年とする。委員は、再任されることができる。委員は、非常勤とする。"><a href="#a5">第五条　委員の任期等</a></li><li class="lv-art" data-text="第六条6条委員長委員長委員会に委員長を置き、当該委員会の委員の互選により選任する。委員長は、会務を総理し、委員会を代表する。委員長に事故があるときは、あらかじめその指名する委員が、その職務を代理する。"><a href="#a6">第六条　委員長</a></li><li class="lv-art" data-text="第七条7条部会部会委員会は、その定めるところにより、部会を置くことができる。部会に属すべき委員は、委員長が指名する。部会に部会長を置き、当該部会に属する委員の互選により選任する。部会長は、当該部会の事務を掌理する。部会長に事故があるときは、当該部会に属する委員のうちから部会長があらかじめ指名する者が、その職務を代理する。委員会は、その定めるところにより、部会の議決をもって委員会の議決とすることができる。"><a href="#a7">第七条　部会</a></li><li class="lv-art" data-text="第八条8条庶務庶務委員会の庶務は、第二条に規定する地方裁判所の事務局総務課において処理する。"><a href="#a8">第八条　庶務</a></li><li class="lv-art" data-text="第九条9条雑則雑則この規則に定めるもののほか、議事の手続その他委員会の運営に関し必要な事項は、委員長が委員会に諮って定める。"><a href="#a9">第九条　雑則</a></li><li class="lv-div div-1"><a href="#sup1">附則</a></li></ul>
+  </nav>
+  <main class="doc" id="doc-outer">
+    <div class="doc-head">
+      <h1>地方裁判所委員会規則</h1>
+      <div class="meta">平成15年4月2日最高裁判所規則第9号　／　平成15年8月1日施行　／　<a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本PDF p.1</a></div>
+    </div>
+    <aside class="unofficial" id="unofficial" aria-label="このページについての注意">
+      <p><strong>【非公式】</strong>このページは、裁判所が公開している規則のPDFを機械的にHTMLへ変換した<strong>非公式</strong>の資料です。裁判所が作成・確認したものではありません。</p>
+      <p>変換の過程で誤りや脱落が生じているおそれがあり、改正にも自動では追随しません。<strong>正確な内容は、必ず<a href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf" target="_blank" rel="noopener">原本PDF（裁判所ウェブサイト）</a>で確認してください。</strong>各条の「原本 p.○」から該当ページを開けます。</p>
+      <p>画面上部の「漢数字／123」で、条番号などを算用数字（号は丸数字）に置き換えて表示できます。これは読みやすくするための表示で、原文の表記ではありません。</p>
+      <p>別表・読替表などの<strong>表は、列の区切りがなくなり、文字の順序が原本と違って表示されることがあります。</strong>表は必ず原本PDFで確認してください。</p>
+    </aside>
+    <div id="doc">
+<article class="art" id="a1" data-path=""><span class="anchor-alias" id="Mp-At_1"></span><div class="art-tools"><button type="button" data-anchor="a1" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（設置）</p><p class="para" id="a1-p1"><a class="art-no" href="#a1" data-kan="第一条" data-num="第1条">第一条</a><span class="body-text">地方裁判所の運営に広く国民の意見を反映させるため、地方裁判所に地方裁判所委員会（以下「委員会」という。）を置く。</span></p></article>
+<article class="art" id="a2" data-path=""><span class="anchor-alias" id="Mp-At_2"></span><div class="art-tools"><button type="button" data-anchor="a2" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（所掌事務）</p><p class="para" id="a2-p1"><a class="art-no" href="#a2" data-kan="第二条" data-num="第2条">第二条</a><span class="body-text">委員会は、当該委員会を置く地方裁判所の運営（その管轄区域内の簡易裁判所の運営を含む。）に関し、当該地方裁判所の諮問に応ずるとともに、当該地方裁判所に対して意見を述べるものとする。</span></p></article>
+<article class="art" id="a3" data-path=""><span class="anchor-alias" id="Mp-At_3"></span><div class="art-tools"><button type="button" data-anchor="a3" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（組織）</p><p class="para" id="a3-p1"><a class="art-no" href="#a3" data-kan="第三条" data-num="第3条">第三条</a><span class="body-text">委員会は、委員十五人以内で組織する。ただし、最高裁判所が必要と認める場合には、二十五人に達するまで委員の数を増加することができる。</span></p></article>
+<article class="art" id="a4" data-path=""><span class="anchor-alias" id="Mp-At_4"></span><div class="art-tools"><button type="button" data-anchor="a4" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（委員の任命）</p><p class="para" id="a4-p1"><a class="art-no" href="#a4" data-kan="第四条" data-num="第4条">第四条</a><span class="body-text">委員は、次に掲げる者のうちから、<a class="ref ref-self" href="#a2">第二条</a>に規定する地方裁判所が任命する。</span></p><ol class="items"><li id="a4-p1-1"><span class="mk">一</span><span class="tx">当該地方裁判所の管轄区域内において居住し、又は執務する学識経験者</span></li><li id="a4-p1-2"><span class="mk">二</span><span class="tx">当該地方裁判所を設立の基準とする弁護士会に所属する弁護士</span></li><li id="a4-p1-3"><span class="mk">三</span><span class="tx">当該地方裁判所に対応する地方検察庁又は当該地方裁判所の管轄区域内の簡易裁判所に対応する区検察庁の検察官</span></li><li id="a4-p1-4"><span class="mk">四</span><span class="tx">当該地方裁判所又はその管轄区域内の簡易裁判所の裁判官</span></li></ol></article>
+<article class="art" id="a5" data-path=""><span class="anchor-alias" id="Mp-At_5"></span><div class="art-tools"><button type="button" data-anchor="a5" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（委員の任期等）</p><p class="para" id="a5-p1"><a class="art-no" href="#a5" data-kan="第五条" data-num="第5条">第五条</a><span class="body-text">委員の任期は、二年とする。</span></p><p class="para" id="a5-p2"><span class="pno">2</span><span class="body-text">委員は、再任されることができる。</span></p><p class="para" id="a5-p3"><span class="pno">3</span><span class="body-text">委員は、非常勤とする。</span></p></article>
+<article class="art" id="a6" data-path=""><span class="anchor-alias" id="Mp-At_6"></span><div class="art-tools"><button type="button" data-anchor="a6" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（委員長）</p><p class="para" id="a6-p1"><a class="art-no" href="#a6" data-kan="第六条" data-num="第6条">第六条</a><span class="body-text">委員会に委員長を置き、当該委員会の委員の互選により選任する。</span></p><p class="para" id="a6-p2"><span class="pno">2</span><span class="body-text">委員長は、会務を総理し、委員会を代表する。</span></p><p class="para" id="a6-p3"><span class="pno">3</span><span class="body-text">委員長に事故があるときは、あらかじめその指名する委員が、その職務を代理する。</span></p></article>
+<article class="art" id="a7" data-path=""><span class="anchor-alias" id="Mp-At_7"></span><div class="art-tools"><button type="button" data-anchor="a7" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（部会）</p><p class="para" id="a7-p1"><a class="art-no" href="#a7" data-kan="第七条" data-num="第7条">第七条</a><span class="body-text">委員会は、その定めるところにより、部会を置くことができる。</span></p><p class="para" id="a7-p2"><span class="pno">2</span><span class="body-text">部会に属すべき委員は、委員長が指名する。</span></p><p class="para" id="a7-p3"><span class="pno">3</span><span class="body-text">部会に部会長を置き、当該部会に属する委員の互選により選任する。</span></p><p class="para" id="a7-p4"><span class="pno">4</span><span class="body-text">部会長は、当該部会の事務を掌理する。</span></p><p class="para" id="a7-p5"><span class="pno">5</span><span class="body-text">部会長に事故があるときは、当該部会に属する委員のうちから部会長があらかじめ指名する者が、その職務を代理する。</span></p><p class="para" id="a7-p6"><span class="pno">6</span><span class="body-text">委員会は、その定めるところにより、部会の議決をもって委員会の議決とすることができる。</span></p></article>
+<article class="art" id="a8" data-path=""><span class="anchor-alias" id="Mp-At_8"></span><div class="art-tools"><button type="button" data-anchor="a8" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（庶務）</p><p class="para" id="a8-p1"><a class="art-no" href="#a8" data-kan="第八条" data-num="第8条">第八条</a><span class="body-text">委員会の庶務は、<a class="ref ref-self" href="#a2">第二条</a>に規定する地方裁判所の事務局総務課において処理する。</span></p></article>
+<article class="art" id="a9" data-path=""><span class="anchor-alias" id="Mp-At_9"></span><div class="art-tools"><button type="button" data-anchor="a9" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（雑則）</p><p class="para" id="a9-p1"><a class="art-no" href="#a9" data-kan="第九条" data-num="第9条">第九条</a><span class="body-text">この規則に定めるもののほか、議事の手続その他委員会の運営に関し必要な事項は、委員長が委員会に諮って定める。</span></p></article>
+<h2 class="div-head" id="sup1" data-path="附則　"><span class="lbl">附則</span></h2>
+<article class="art noarticle" id="sup-body-1" data-path="附則"><div class="art-tools"><button type="button" data-anchor="sup-body-1" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="para" id="sup-body-1-p1"><span class="body-text">この規則は、平成十五年八月一日から施行する。</span></p></article>
+    </div>
+    <aside class="notes"><p>読み取りに関する注意</p><ul><li>題名に続く改正経過・制定文は、本文に含めていません。</li><li>各条の「原本 p.○」は、裁判所ウェブサイトに掲載されているPDF（https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf）の該当ページを開きます。</li></ul></aside>
+    <div class="foot">出典：裁判所ウェブサイト掲載のPDF（chihousaibannshoiinnkaikisoku.pdf）　／　最高裁規則ビューア 1.9.0 で 2026年09月02日 に変換　
+    条文の正確な内容は原本で確認してください。</div>
+    <div class="doc-foot">
+      <a class="home-link" href="../index.html">← 規則集トップに戻る</a>
+      <span class="note">非公式の資料です。正確な内容は<a href="https://www.courts.go.jp/assets/chihousaibannshoiinnkaikisoku.pdf" target="_blank" rel="noopener">原本PDF</a>で確認してください。</span>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- ページ用スクリプト ここから -->
+<script>/* rule-page-script 1.16.0 */
+(function(){
+  "use strict";
+  var doc = document.getElementById("doc");
+  var input = document.getElementById("q");
+  var hitLabel = document.getElementById("hits");
+  var crumb = document.getElementById("crumb");
+  var toc = document.getElementById("toc");
+  var toast = document.getElementById("toast");
+  var pristine = doc.innerHTML;
+  var hits = [];
+  var cursor = -1;
+
+  function say(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(say._t);
+    say._t = setTimeout(function(){ toast.classList.remove("show"); }, 1600);
+  }
+
+  /* ============================================ 番号の表記（漢数字⇔算用数字）
+     「第百十一条第一項第二号」と「第111条第1項第2号」を相互に変換する。
+     「一般的」「十分」「一部」のような語に触れないよう、「第」＋数字＋
+     （条・項・号・編・章・節・款・目）の形だけを対象にする。
+     このかたまりは規則のページと規則集の入口ページの両方で使う */
+  var KAN = "〇零一二三四五六七八九十百千";
+  var NUMCH = KAN + "０１２３４５６７８９0123456789";
+  var UNITS = "条項号編章節款目";
+  var REF = new RegExp("第([" + NUMCH + "]+)([" + UNITS + "])", "g");
+  var TAIL = new RegExp("^の([" + NUMCH + "]+)");
+  var PURE = new RegExp("^[" + KAN + "]+$");
+  
+  /* 単位のすぐ後ろに来ると別の語になる字。「第一条件」「同一項目」を避ける。
+     号は「第○号」の形が参照以外に現れないため置かない
+     （「同第一四号外国倒産処理手続…」のような続き方が実際にある） */
+  var STOP = {"条": "件約例文理款項", "項": "目", "号": "",
+              "編": "", "章": "", "節": "", "款": "", "目": "的"};
+  /* 枝番（「第三十二条の三」「第二節の二」）を許す単位。項には枝番が付かない */
+  var BRANCH = {"条": 1, "号": 1, "編": 1, "章": 1, "節": 1, "款": 1, "目": 1};
+  /* 枝番のあとに続いてよい漢字。これ以外の漢字が続くときは枝番と見ない
+     （「法第百五十六条の一般的基準」の「の一」を拾わないための守り） */
+  var BRANCH_OK = "第中等及並又若本各前後同他号条項規定関";
+  
+  function toInt(s){
+    s = s.replace(/[０-９]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+    if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+    var D = {"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+    var U = {"十":10,"百":100,"千":1000};
+    var plain = true, i;
+    for (i = 0; i < s.length; i++){ if (!(s.charAt(i) in D)){ plain = false; break; } }
+    if (plain){
+      if (s.length === 1) return D[s];
+      var t = "";
+      for (i = 0; i < s.length; i++) t += D[s.charAt(i)];
+      return parseInt(t, 10);
+    }
+    var total = 0, cur = 0;
+    for (i = 0; i < s.length; i++){
+      var c = s.charAt(i);
+      if (c in D){ cur = D[c]; }
+      else if (c in U){ total += (cur || 1) * U[c]; cur = 0; }
+      else { return NaN; }
+    }
+    return total + cur;
+  }
+  
+  /* 整数を法令の漢数字表記にする（1〜9999） */
+  function toKan(n){
+    if (!(n > 0) || n > 9999) return "";
+    var D = "〇一二三四五六七八九", U = ["", "十", "百", "千"];
+    var out = "", digits = String(n).split("");
+    for (var i = 0; i < digits.length; i++){
+      var d = parseInt(digits[i], 10), pos = digits.length - 1 - i;
+      if (d === 0) continue;
+      out += (d === 1 && pos > 0 ? "" : D.charAt(d)) + U[pos];
+    }
+    return out;
+  }
+  
+  /* text の中の参照を、数字の書き方を差し替えながら組み立てる。
+     write(整数) が実際の表記を返す */
+  function rewrite(text, write){
+    if (!text || text.indexOf("第") < 0) return text;
+    var out = "", last = 0, m;
+    REF.lastIndex = 0;
+    while ((m = REF.exec(text)) !== null){
+      var num = toInt(m[1]), unit = m[2];
+      var end = m.index + m[0].length;
+      if (isNaN(num) || num === 0) continue;
+      var nxt = text.charAt(end);
+      /* 空文字の indexOf は 0 を返すので、続く文字があるときだけ見る */
+      if (nxt && STOP[unit].indexOf(nxt) >= 0) continue;
+      var branch = "";
+      if (BRANCH[unit]){
+        var rest = text.slice(end), t;
+        while ((t = rest.match(TAIL)) !== null){
+          var bn = toInt(t[1]);
+          if (isNaN(bn) || bn === 0) break;
+          var after = rest.charAt(t[0].length);
+          if (after && /[\u4e00-\u9fff]/.test(after) && BRANCH_OK.indexOf(after) < 0) break;
+          var bw = write(bn);
+          if (!bw) break;
+          branch += "の" + bw;
+          rest = rest.slice(t[0].length);
+          end += t[0].length;
+        }
+      }
+      var w = write(num);
+      if (!w) continue;
+      out += text.slice(last, m.index) + "第" + w + unit + branch;
+      last = end;
+      REF.lastIndex = end;
+    }
+    return last ? out + text.slice(last) : text;
+  }
+  
+  function toArabic(text){ return rewrite(text, function(n){ return String(n); }); }
+  function toKansuji(text){ return rewrite(text, toKan); }
+
+  /* 書き換えるところ。本文・号の文・見出しのかっこ書き・別表・
+     章節の見出しの番号（<span class="lbl">第一章</span>）。
+     条ごとの改正沿革の注記（昭二八最裁規二一・…）は、年月日と混ざって
+     読みにくくなるため原本の表記のままにしておく */
+  var BODY_SEL = ".body-text, .tx, .caption, .raw h3, .raw pre, .div-head .lbl";
+
+  function convertIn(root, sel){
+    var nodes = root.querySelectorAll(sel), i, j;
+    for (i = 0; i < nodes.length; i++){
+      var walker = document.createTreeWalker(nodes[i], NodeFilter.SHOW_TEXT, null, false);
+      var texts = [], n;
+      while ((n = walker.nextNode())) texts.push(n);
+      for (j = 0; j < texts.length; j++){
+        var v = toArabic(texts[j].nodeValue);
+        if (v !== texts[j].nodeValue) texts[j].nodeValue = v;
+      }
+    }
+  }
+
+  /* 行頭の号の番号は丸数字にする。①は20までしか安心して使えないので、
+     21号以上まである条では、その条だけ全部を素の数字にしてそろえる。
+     イロハや(1)はもとの表記のままにする */
+  var CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+
+  function convertMarkers(){
+    var lists = doc.querySelectorAll("ol.items"), i, j;
+    for (i = 0; i < lists.length; i++){
+      var kids = lists[i].children, marks = [], vals = [], top = 0;
+      for (j = 0; j < kids.length; j++){
+        if (kids[j].nodeName !== "LI") continue;
+        var mk = kids[j].firstElementChild;
+        if (!mk || mk.className !== "mk") continue;
+        var raw = mk.textContent.trim();
+        if (!PURE.test(raw)) continue;          /* イロハ・(1) などは触らない */
+        var val = toInt(raw);
+        if (isNaN(val) || val <= 0) continue;
+        marks.push(mk);
+        vals.push(val);
+        if (val > top) top = val;
+      }
+      var circled = top <= CIRCLED.length;
+      for (j = 0; j < marks.length; j++){
+        marks[j].textContent = circled ? CIRCLED.charAt(vals[j] - 1) : String(vals[j]);
+      }
+    }
+  }
+
+  function convertBody(){
+    convertIn(doc, BODY_SEL);
+    convertMarkers();
+  }
+
+  /* ------------------------------------------------ 表記の切り替えスイッチ */
+  /* 「123」のボタンを、法令名のすぐ右に置いた二択のスイッチに作り替える。
+     いまどちらのモードかが一目で分かるようにする。見た目の指定は
+     ここから差し込む（公開済みのページはCSSが古いままのため） */
+  var SWITCH_CSS = ""
+    + ".numeral-switch{display:inline-flex;align-items:stretch;margin:0 0 0 .1rem;"
+    + "padding:0;border:1px solid var(--rule);border-radius:3px;overflow:hidden;"
+    + "background:var(--paper);font-family:var(--gothic);cursor:pointer;"
+    + "line-height:1;vertical-align:middle}"
+    + ".numeral-switch:hover{border-color:var(--accent)}"
+    + ".numeral-switch .seg{display:block;padding:.3rem .55rem;font-size:.78rem;"
+    + "color:var(--sub);white-space:nowrap}"
+    + ".numeral-switch .seg.on{background:var(--accent);color:#fff;font-weight:700}"
+    + ".numeral-switch .seg-num{font-family:var(--gothic);letter-spacing:.02em}"
+    + ".numeral-mode{font-size:.72rem;color:var(--sub);margin-left:.35rem;"
+    + "white-space:nowrap;font-family:var(--gothic)}"
+    + "@media (max-width:640px){.numeral-mode{display:none}}";
+
+  var numeralBtn = document.getElementById("numeral");
+  var modeLabel = null;
+
+  function buildSwitch(){
+    if (!numeralBtn) return;
+    var style = document.createElement("style");
+    style.textContent = SWITCH_CSS;
+    document.head.appendChild(style);
+
+    numeralBtn.className = "numeral-switch";
+    numeralBtn.innerHTML =
+      '<span class="seg seg-kan">漢数字</span><span class="seg seg-num">123</span>';
+
+    /* 法令名のすぐ右へ移す。いまどちらかを示す言葉もその隣に置く */
+    var title = document.querySelector(".law-title");
+    modeLabel = document.createElement("span");
+    modeLabel.className = "numeral-mode";
+    if (title && title.parentNode){
+      title.parentNode.insertBefore(numeralBtn, title.nextSibling);
+      numeralBtn.parentNode.insertBefore(modeLabel, numeralBtn.nextSibling);
+    } else {
+      numeralBtn.appendChild(modeLabel);
+    }
+  }
+
+  function paintSwitch(useArabic){
+    if (!numeralBtn) return;
+    var kan = numeralBtn.querySelector(".seg-kan");
+    var num = numeralBtn.querySelector(".seg-num");
+    if (kan) kan.classList.toggle("on", !useArabic);
+    if (num) num.classList.toggle("on", useArabic);
+    if (modeLabel) modeLabel.textContent = useArabic ? "算用数字モード" : "漢数字モード";
+    numeralBtn.title = useArabic
+      ? "いま算用数字（第2条・①）で表示しています。押すと漢数字（第二条・一）に戻ります"
+      : "いま漢数字（第二条・一）で表示しています。押すと算用数字（第2条・①）にします";
+  }
+
+  buildSwitch();
+  var original = doc.innerHTML;        /* 漢数字のままの原本。戻すときに使う */
+  var tocOriginal = toc ? toc.innerHTML : "";
+  var arabicOn = numeralBtn.getAttribute("aria-pressed") === "true";
+
+  function applyNumeral(useArabic){
+    var term = input.value;
+    doc.innerHTML = original;          /* いったん原本に戻してから作り直す */
+    if (toc) toc.innerHTML = tocOriginal;
+    var nodes = doc.querySelectorAll(".art-no");
+    for (var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      var v = useArabic ? el.getAttribute("data-num") : el.getAttribute("data-kan");
+      if (v) el.textContent = v;
+    }
+    if (useArabic){
+      convertBody();
+      /* 目次も本文と同じ表記にそろえる。しぼり込みは data-text（原本の表記）で
+         見ているので、見た目を変えても効き方は変わらない */
+      if (toc) convertIn(toc, "a");
+    }
+    arabicOn = useArabic;
+    numeralBtn.setAttribute("aria-pressed", useArabic ? "true" : "false");
+    paintSwitch(useArabic);
+    pristine = doc.innerHTML;
+    if (term) highlight(term);         /* 検索中なら色付けを掛け直す */
+  }
+  numeralBtn.addEventListener("click", function(){
+    applyNumeral(!arabicOn);
+    try { localStorage.setItem("rule-numeral", arabicOn ? "1" : "0"); } catch(e){}
+  });
+  try {
+    /* 既定の表記は原本に合わせてある。前回の切り替えが残っていればそれに従う */
+    var saved = localStorage.getItem("rule-numeral");
+    if (saved === "1" || saved === "0") arabicOn = saved === "1";
+  } catch(e){}
+  if (arabicOn) applyNumeral(true);      /* 本文の番号も表記をそろえる */
+  else paintSwitch(false);
+
+  /* -------------------------------------------------------------- 検索処理 */
+  /* 検索の対象にしないもの。リンクの中の条文（「法第百十一条」など）は
+     検索できるようにし、道具立て（「リンク」「原本 p.○」）だけを除く */
+  var SKIP = {SCRIPT:1, STYLE:1, MARK:1, BUTTON:1};
+  var SKIP_SEL = ".art-tools, a.src, .anchor-alias";
+  function skipNode(n){
+    var p = n.parentNode;
+    if (!p) return true;
+    if (SKIP[p.nodeName]) return true;
+    if (p.closest && p.closest(SKIP_SEL)) return true;
+    return false;
+  }
+  /* 「第111条」と入れても漢数字のページで当たるように、いま画面に出ている
+     表記に合わせて検索語を読み替える */
+  function forDisplay(term){
+    if (!term || term.indexOf("第") < 0) return term;
+    var v = arabicOn ? toArabic(term) : toKansuji(term);
+    return v || term;
+  }
+
+  /* 空白で区切った語をすべて拾う。番号は画面に出ている表記に読み替える */
+  function splitTerms(raw){
+    var out = [], seen = {};
+    var parts = (raw || "").split(/[\s\u3000]+/);
+    for (var i = 0; i < parts.length; i++){
+      var w = forDisplay(parts[i]);
+      if (w && !seen[w]){ seen[w] = 1; out.push(w); }
+    }
+    return out;
+  }
+
+  /* 1つの文の中で、いずれかの語が最初に現れる位置を返す */
+  function firstOf(text, terms, from){
+    var at = -1, len = 0;
+    for (var i = 0; i < terms.length; i++){
+      var j = text.indexOf(terms[i], from);
+      if (j >= 0 && (at < 0 || j < at || (j === at && terms[i].length > len))){
+        at = j;
+        len = terms[i].length;
+      }
+    }
+    return at < 0 ? null : {at: at, len: len};
+  }
+
+  function hasAny(text, terms){
+    for (var i = 0; i < terms.length; i++) if (text.indexOf(terms[i]) >= 0) return true;
+    return false;
+  }
+
+  function highlight(raw){
+    var terms = splitTerms(raw);
+    doc.innerHTML = pristine;
+    hits = [];
+    cursor = -1;
+    if (!terms.length){ hitLabel.textContent = ""; refreshToc("", []); return; }
+    var walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n){
+        if (!n.nodeValue || !hasAny(n.nodeValue, terms)) return NodeFilter.FILTER_REJECT;
+        if (skipNode(n)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var targets = [];
+    var node;
+    while ((node = walker.nextNode())) targets.push(node);
+    for (var i = 0; i < targets.length; i++){
+      var t = targets[i], text = t.nodeValue, pos = 0;
+      var frag = document.createDocumentFragment(), found;
+      while ((found = firstOf(text, terms, pos)) !== null){
+        if (found.at > pos) frag.appendChild(document.createTextNode(text.slice(pos, found.at)));
+        var m = document.createElement("mark");
+        m.textContent = text.substr(found.at, found.len);
+        frag.appendChild(m);
+        hits.push(m);
+        pos = found.at + found.len;
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      t.parentNode.replaceChild(frag, t);
+    }
+    hitLabel.textContent = hits.length ? "1 / " + hits.length : "該当なし";
+    refreshToc(raw, terms);
+    if (hits.length){ cursor = 0; focusHit(0, false); }
+  }
+  function focusHit(i, scroll){
+    if (!hits.length) return;
+    for (var k = 0; k < hits.length; k++) hits[k].classList.remove("live");
+    cursor = (i + hits.length) % hits.length;
+    hits[cursor].classList.add("live");
+    hitLabel.textContent = (cursor + 1) + " / " + hits.length;
+    if (scroll !== false) hits[cursor].scrollIntoView({block:"center", behavior:"instant"});
+  }
+  function refreshToc(raw, terms){
+    var words = (raw || "").split(/[\s\u3000]+/);
+    var links = toc.querySelectorAll("li.lv-art");
+    for (var i = 0; i < links.length; i++){
+      var li = links[i];
+      var body = (li.getAttribute("data-text") || "");
+      /* すべての語を含む条だけを残す。data-text は原本の表記なので、
+         入力そのままと読み替え後の両方で見る */
+      var hit = true;
+      for (var w = 0; w < words.length && hit; w++){
+        if (!words[w]) continue;
+        if (body.indexOf(words[w]) >= 0) continue;
+        var alt = forDisplay(words[w]);
+        if (alt && body.indexOf(alt) >= 0) continue;
+        hit = false;
+      }
+      li.classList.toggle("hidden", !hit);
+    }
+    var divs = toc.querySelectorAll("li.lv-div");
+    for (var j = divs.length - 1; j >= 0; j--){
+      var d = divs[j];
+      var kids = d.querySelectorAll("li:not(.hidden)");
+      d.classList.toggle("hidden", !!raw && kids.length === 0);
+    }
+  }
+  var timer = null;
+  input.addEventListener("input", function(){
+    clearTimeout(timer);
+    var v = input.value.trim();
+    timer = setTimeout(function(){ highlight(v); }, 180);
+  });
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); focusHit(cursor + (e.shiftKey ? -1 : 1)); }
+    if (e.key === "Escape"){ input.value = ""; highlight(""); input.blur(); }
+  });
+  document.getElementById("prev").addEventListener("click", function(){ focusHit(cursor - 1); });
+  document.getElementById("next").addEventListener("click", function(){ focusHit(cursor + 1); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "/" && e.target === document.body){ e.preventDefault(); input.focus(); }
+  });
+
+  /* -------------------------------------------------- リンクのコピー・共有 */
+  doc.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-anchor]") : null;
+    if (!btn) return;
+    var anchor = btn.getAttribute("data-anchor");
+    /* 規則集の本文検索から来たときの ?q=語 は、コピーするURLに含めない */
+    var base = location.href.split("#")[0].replace(/[?&]q=[^&]*/, "").replace(/\?&/, "?").replace(/\?$/, "");
+    var url = base + "#" + anchor;
+    history.replaceState(null, "", "#" + anchor);
+    var done = function(){ say("リンクをコピーしました"); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, function(){ legacyCopy(url, done); });
+    } else {
+      legacyCopy(url, done);
+    }
+  });
+  function legacyCopy(text, done){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch(err){ say("コピーできませんでした。アドレス欄からURLを控えてください"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ------------------------------------------------ 現在位置の表示と目次連動 */
+  var watched = doc.querySelectorAll(".art[id], .div-head[id]");
+  var tocLinks = {};
+  var links = toc.querySelectorAll("a[href^='#']");
+  for (var i = 0; i < links.length; i++) tocLinks[links[i].getAttribute("href").slice(1)] = links[i];
+  var currentLink = null;
+  if ("IntersectionObserver" in window){
+    var visible = [];
+    var io = new IntersectionObserver(function(entries){
+      for (var i = 0; i < entries.length; i++){
+        var id = entries[i].target.id;
+        var at = visible.indexOf(id);
+        if (entries[i].isIntersecting){ if (at < 0) visible.push(id); }
+        else if (at >= 0){ visible.splice(at, 1); }
+      }
+      if (!visible.length) return;
+      var first = null;
+      for (var k = 0; k < watched.length; k++){
+        if (visible.indexOf(watched[k].id) >= 0){ first = watched[k]; break; }
+      }
+      if (!first) return;
+      crumb.textContent = first.getAttribute("data-path") || "";
+      var link = tocLinks[first.id];
+      if (link && link !== currentLink){
+        if (currentLink) currentLink.classList.remove("current");
+        link.classList.add("current");
+        currentLink = link;
+      }
+    }, {rootMargin:"-20% 0px -70% 0px"});
+    for (var w = 0; w < watched.length; w++) io.observe(watched[w]);
+  }
+
+  /* -------------------------------------------------------- 目次の開閉（狭幅） */
+  var opener = document.getElementById("toc-open");
+  if (opener){
+    opener.addEventListener("click", function(){ toc.classList.toggle("open"); });
+    toc.addEventListener("click", function(e){
+      if (e.target.tagName === "A") toc.classList.remove("open");
+    });
+  }
+
+  /* ------------------------------------------- 選んだ語で検索する小窓 */
+  /* 本文の用語を選んで右クリックすると、その語で「全規則を検索」または
+     「このページ内を検索」を選べる小さな窓を出す。ブラウザの標準メニューは
+     ページ側から項目を足せないため、短い語（30字まで）を選んだときだけ
+     こちらの窓に差し替える。長く選んだとき（文の写しなど）は、標準の
+     メニューをそのまま出す */
+  var PICK_MAX = 30;
+  var PICK_CSS = ""
+    + ".pick-menu{position:absolute;z-index:60;min-width:11rem;padding:.25rem 0;"
+    + "background:var(--paper);border:1px solid var(--rule);border-radius:3px;"
+    + "box-shadow:0 2px 10px rgba(0,0,0,.12);font-family:var(--gothic);font-size:.82rem}"
+    + ".pick-menu .pick-word{padding:.3rem .7rem;color:var(--sub);font-size:.74rem;"
+    + "border-bottom:1px solid var(--rule);white-space:nowrap;overflow:hidden;"
+    + "text-overflow:ellipsis;max-width:16rem}"
+    + ".pick-menu button{display:block;width:100%;text-align:left;padding:.4rem .7rem;"
+    + "background:none;border:0;font:inherit;color:var(--ink);cursor:pointer}"
+    + ".pick-menu button:hover{background:var(--accent-weak);color:var(--accent)}";
+
+  var pickMenu = null;
+
+  /* 規則集の入口ページの場所。生成時に入れてあればそれを使い、
+     無ければ「r/NNN.html なら1つ上」「施行日ごとのフォルダなら2つ上」と見る */
+  function indexUrl(){
+    var given = document.body.getAttribute("data-index-url");
+    if (given) return given;
+    var parts = location.pathname.split("/");
+    parts.pop();
+    var dir = parts.pop() || "";
+    return dir === "r" ? "../index.html" : "../../index.html";
+  }
+
+  function pickedWord(){
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed) return "";
+    var node = sel.anchorNode;
+    if (!node || !doc.contains(node.nodeType === 1 ? node : node.parentNode)) return "";
+    var word = String(sel).replace(/[\s\u3000]+/g, " ").trim();
+    if (!word || word.length > PICK_MAX) return "";
+    return word;
+  }
+
+  function hidePick(){
+    if (pickMenu && pickMenu.parentNode) pickMenu.parentNode.removeChild(pickMenu);
+    pickMenu = null;
+  }
+
+  function showPick(word, x, y){
+    hidePick();
+    var style = document.getElementById("pick-style");
+    if (!style){
+      style = document.createElement("style");
+      style.id = "pick-style";
+      style.textContent = PICK_CSS;
+      document.head.appendChild(style);
+    }
+    pickMenu = document.createElement("div");
+    pickMenu.className = "pick-menu";
+    pickMenu.setAttribute("role", "menu");
+
+    var head = document.createElement("div");
+    head.className = "pick-word";
+    head.textContent = "「" + word + "」";
+    pickMenu.appendChild(head);
+
+    function item(label, run){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", function(){ hidePick(); run(); });
+      pickMenu.appendChild(b);
+    }
+    item("全規則を検索", function(){
+      location.href = indexUrl() + "?q=" + encodeURIComponent(word);
+    });
+    item("このページ内を検索", function(){
+      input.value = word;
+      highlight(word);
+      if (hits.length) focusHit(0, true);
+    });
+    item("コピー", function(){ copyText(word); });
+
+    document.body.appendChild(pickMenu);
+    var w = pickMenu.offsetWidth || 176, h = pickMenu.offsetHeight || 120;
+    var maxX = (window.pageXOffset || 0) + document.documentElement.clientWidth - w - 8;
+    var maxY = (window.pageYOffset || 0) + document.documentElement.clientHeight - h - 8;
+    pickMenu.style.left = Math.max(4, Math.min(x, maxX)) + "px";
+    pickMenu.style.top = Math.max(4, Math.min(y, maxY)) + "px";
+  }
+
+  doc.addEventListener("contextmenu", function(e){
+    hidePick();
+    var word = pickedWord();
+    if (!word) return;            /* 選んでいないか長いときは標準のメニュー */
+    e.preventDefault();
+    showPick(word, e.pageX + 2, e.pageY + 2);
+  });
+  document.addEventListener("mousedown", function(e){
+    if (pickMenu && !pickMenu.contains(e.target)) hidePick();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") hidePick();
+  });
+  window.addEventListener("scroll", hidePick);
+
+  function copyText(text){
+    function done(){ say("コピーしました"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ legacyCopy(text, done); });
+    } else {
+      legacyCopy(text, done);
+    }
+  }
+  function legacyCopy(text, done){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand && document.execCommand("copy")) done();
+      else say("コピーできませんでした");
+    } catch(err){ say("コピーできませんでした"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------------------------------- 規則集の本文検索から来たとき */
+  /* 「…/民事訴訟規則.html?q=送達#a53」の形で開かれたら、その語を色付けした上で
+     #a53 の条にある最初の該当箇所に合わせる。?q= はアドレスから外して、
+     「リンク」ボタンでコピーするURLに検索語が混ざらないようにする */
+  (function(){
+    var m = /[?&]q=([^&#]+)/.exec(location.search);
+    if (!m) return;
+    var term = "";
+    try { term = decodeURIComponent(m[1].replace(/\+/g, " ")).trim(); } catch(e){ return; }
+    if (!term) return;
+    input.value = term;
+    highlight(term);
+    var target = null;
+    if (location.hash.length > 1){
+      var id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch(e){}
+      target = document.getElementById(id);
+    }
+    var at = -1, i;
+    if (target){
+      for (i = 0; i < hits.length; i++){ if (target.contains(hits[i])){ at = i; break; } }
+      if (at < 0){
+        /* 号は段落の要素の外に並ぶので、段落の中に該当箇所が無いときは
+           同じ条の中で、その段落より後にある最初の該当箇所に合わせる */
+        var art = target.closest ? target.closest("article") : null;
+        for (i = 0; i < hits.length; i++){
+          if (!(target.compareDocumentPosition(hits[i]) & 4)) continue;   /* 後ろにあるもの */
+          if (!art || art.contains(hits[i])) at = i;
+          break;
+        }
+      }
+    }
+    if (at >= 0) focusHit(at, true);
+    else if (target) target.scrollIntoView({block:"start", behavior:"instant"});
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch(e){}
+  })();
+})();
+</script>
+<!-- ページ用スクリプト ここまで -->
+</body>
+</html>

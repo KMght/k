@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>【非公式】事件記録等の特別保存に関する規則</title>
+<style>
+:root{
+  --paper:#ffffff;
+  --ink:#16181d;
+  --sub:#5f6875;
+  --rule:#dde2e9;
+  --chrome:#f4f6f9;
+  --accent:#14538a;
+  --accent-weak:#e7eff7;
+  --mark:#ffe08a;
+  --mark-live:#ff9d3d;
+  --gothic:"Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif;
+  --mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:5.5rem}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--mincho);font-size:17px;line-height:1.9;
+  text-rendering:optimizeLegibility;
+}
+
+/* ---------------------------------------------------------------- ヘッダ */
+.top{
+  position:sticky;top:0;z-index:30;background:var(--chrome);
+  border-bottom:1px solid var(--rule);font-family:var(--gothic);
+}
+.top-inner{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap;padding:.7rem 1.2rem}
+.law-title{font-size:1.12rem;font-weight:700;letter-spacing:.02em;margin:0}
+.law-number{font-size:.8rem;color:var(--sub);margin-left:.2rem}
+.top-tools{margin-left:auto;display:flex;align-items:center;gap:.5rem}
+.search-box{display:flex;align-items:center;gap:.35rem;background:var(--paper);
+  border:1px solid var(--rule);border-radius:2px;padding:.25rem .5rem}
+.search-box input{border:0;outline:0;font:inherit;font-size:.85rem;width:14rem;background:transparent;color:inherit}
+.hit-count{font-size:.78rem;color:var(--sub);min-width:4.2rem;text-align:right;font-variant-numeric:tabular-nums}
+button{font:inherit;font-family:var(--gothic);cursor:pointer}
+.btn{background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+  color:var(--ink);font-size:.78rem;padding:.28rem .6rem;line-height:1.4}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.crumb{padding:.3rem 1.2rem;border-top:1px solid var(--rule);background:var(--paper);
+  font-family:var(--gothic);font-size:.78rem;color:var(--sub);min-height:1.7rem}
+
+/* ------------------------------------------------------------------ 骨格 */
+.wrap{display:grid;grid-template-columns:19rem minmax(0,1fr);align-items:start}
+.toc{
+  position:sticky;top:5.6rem;max-height:calc(100vh - 5.6rem);overflow-y:auto;
+  border-right:1px solid var(--rule);padding:1rem .6rem 4rem 1.2rem;
+  font-family:var(--gothic);font-size:.83rem;line-height:1.65;
+}
+.toc h2{font-size:.75rem;color:var(--sub);font-weight:700;margin:0 0 .6rem}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc a{display:block;color:var(--ink);text-decoration:none;padding:.16rem .4rem;border-radius:2px}
+.toc a:hover{background:var(--accent-weak);color:var(--accent)}
+.toc a.current{background:var(--accent-weak);color:var(--accent);font-weight:700}
+.toc .div-1>a,.toc .div-2>a{font-weight:700}
+.toc .div-2{margin-top:.5rem}
+.toc .div-3,.toc .div-4,.toc .div-5{margin-top:.25rem}
+.toc .lv-art{padding-left:.9rem}
+.toc .lv-art.hidden,.toc .lv-div.hidden{display:none}
+.toc-toggle{background:none;border:0;color:var(--sub);padding:0 .3rem;font-size:.75rem}
+
+.doc{padding:2.2rem 2rem 8rem;max-width:44em}
+.doc-head{border-bottom:2px solid var(--ink);padding-bottom:.8rem;margin-bottom:2rem}
+.doc-head h1{font-size:1.5rem;margin:0 0 .3rem;letter-spacing:.04em}
+.doc-head .meta{font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
+
+/* ------------------------------------------------------------------ 条文 */
+.div-head{font-family:var(--gothic);margin:2.6rem 0 1rem;scroll-margin-top:6rem}
+.div-head .lbl{color:var(--accent);font-weight:700}
+h2.div-head{font-size:1.12rem;border-bottom:1px solid var(--rule);padding-bottom:.35rem}
+h3.div-head{font-size:1.02rem}
+h4.div-head,h5.div-head,h6.div-head{font-size:.95rem}
+
+.art{position:relative;padding-left:2.6rem;margin:1.5rem 0 1.9rem;scroll-margin-top:6rem}
+.art:target{background:var(--accent-weak);box-shadow:-.4rem 0 0 var(--accent);border-radius:2px}
+.art-tools{position:absolute;left:0;top:.25rem;display:flex;flex-direction:column;gap:.2rem;
+  visibility:hidden}
+.art:hover .art-tools,.art:focus-within .art-tools,.art:target .art-tools{visibility:visible}
+.art-tools button,.art-tools a{background:none;border:0;color:var(--sub);font-size:.72rem;
+  font-family:var(--gothic);padding:.1rem .2rem;border-radius:2px;text-decoration:none;
+  white-space:nowrap;display:block}
+.art-tools button:hover,.art-tools a:hover{color:var(--accent);background:var(--accent-weak)}
+.raw h3 .src{font-size:.75rem;font-weight:400;color:var(--sub);margin-left:.5rem}
+.doc-head .src{color:var(--accent);text-decoration:none}
+.doc-head .src:hover{text-decoration:underline}
+.caption{font-family:var(--gothic);font-size:.88rem;font-weight:700;color:var(--sub);margin:0 0 .1rem}
+.amend-note{font-family:var(--gothic);font-size:.78rem;font-weight:400;color:var(--sub);margin:.1rem 0 0;text-align:right}
+h2 .amend-note,h3 .amend-note,h4 .amend-note,h5 .amend-note,h6 .amend-note{display:inline;text-align:left}
+.art-no{font-family:var(--gothic);font-weight:700;color:var(--accent);text-decoration:none;margin-right:.55em}
+.art-no:hover{text-decoration:underline}
+.para{margin:.35rem 0;text-indent:0}
+.para+.para{margin-top:.55rem}
+.pno{font-family:var(--gothic);color:var(--sub);font-size:.9em;margin-right:.5em;font-variant-numeric:tabular-nums}
+.deleted .body-text{color:var(--sub)}
+.art.noarticle .para{margin-top:0}
+
+ol.items{list-style:none;margin:.35rem 0 .35rem 1.1em;padding:0}
+ol.items>li{display:grid;grid-template-columns:2.4em minmax(0,1fr);margin:.2rem 0}
+ol.items .mk{font-family:var(--gothic);font-size:.9em;color:var(--sub);margin-right:.4em}
+ol.items ol.items{grid-column:1/-1;margin-left:1.2em}
+ol.items ol.items>li{grid-template-columns:2em minmax(0,1fr)}
+
+.raw{margin:1.6rem 0;scroll-margin-top:6rem}
+.raw h3{font-family:var(--gothic);font-size:1rem;margin:0 0 .4rem}
+.raw pre{font-family:var(--mincho);white-space:pre-wrap;margin:0;padding:.7rem .9rem;
+  background:var(--chrome);border:1px solid var(--rule);font-size:.92rem;line-height:1.75}
+
+.notes{margin:2.5rem 0 0;padding:.8rem 1rem;background:var(--chrome);
+  border-left:3px solid var(--accent);font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
+.notes p{margin:0 0 .3rem;font-weight:700;color:var(--ink)}
+.notes ul{margin:0;padding-left:1.2rem}
+.foot{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);
+  font-family:var(--gothic);font-size:.75rem;color:var(--sub)}
+
+a.ref{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+a.ref:hover{color:var(--accent);border-bottom-color:var(--accent)}
+a.ref-egov{border-bottom-style:dotted}
+a.ref-rule{border-bottom-color:var(--accent)}
+mark{background:var(--mark);color:inherit;padding:0 .05em}
+mark.live{background:var(--mark-live)}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);
+  background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
+  padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:60;display:none}
+.toast.show{display:block}
+
+.toc-open{display:none}
+@media (max-width:900px){
+  body{font-size:16px}
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .toc{position:fixed;inset:5.6rem auto 0 0;width:82vw;max-width:20rem;background:var(--paper);
+    z-index:25;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);max-height:none;height:calc(100vh - 5.6rem);
+    display:none}
+  .toc.open{display:block}
+  .toc-open{display:inline-block}
+  .doc{padding:1.4rem 1.1rem 6rem}
+  .search-box input{width:8rem}
+  .art-tools{opacity:1;position:static;flex-direction:row;justify-content:flex-end;margin-bottom:.15rem}
+  .art-tools button,.art-tools a{border:1px solid var(--rule);border-radius:2px;
+    padding:.1rem .45rem;display:inline-block}
+  .art{padding-left:0}
+}
+
+@media print{
+  .top,.toc,.art-tools,.crumb,.toast{display:none!important}
+  a.ref{border-bottom:0}
+  .wrap{display:block}
+  .doc{max-width:none;padding:0}
+  body{font-size:10.5pt;line-height:1.7}
+  .art{page-break-inside:avoid}
+}
+
+.anchor-alias{position:absolute;scroll-margin-top:6rem}
+/* 非公式の注意書きとトップへ戻る ここから */
+.crumb-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-top:.25rem;padding-bottom:.25rem}
+.crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
+.crumb-row .unofficial-badge{text-decoration:none;font-size:.7rem;padding:0 .4rem}
+#unofficial{scroll-margin-top:6rem}
+.home-link{display:inline-block;background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+  color:var(--accent);font-family:var(--gothic);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;
+  text-decoration:none;white-space:nowrap}
+.home-link:hover{border-color:var(--accent);background:var(--accent-weak)}
+.unofficial-badge{display:inline-block;font-family:var(--gothic);font-size:.72rem;font-weight:700;
+  color:#8a4b00;background:#fff4d6;border:1px solid #e6c36a;border-radius:2px;
+  padding:.05rem .45rem;line-height:1.5;white-space:nowrap}
+.unofficial{font-family:var(--gothic);font-size:.85rem;line-height:1.75;color:var(--ink);
+  background:#fffaf0;border:1px solid #e6c36a;border-left:.4rem solid #d9a520;border-radius:2px;
+  padding:.7rem 1rem;margin:0 0 2rem}
+.unofficial strong{color:#8a4b00}
+.unofficial p{margin:0}
+.unofficial p+p{margin-top:.3rem}
+.unofficial a{color:var(--accent)}
+.page-warning{font-family:var(--gothic);font-size:.9rem;line-height:1.75;color:#5c0d0d;
+  background:#fdecec;border:1px solid #d98a8a;border-left:.4rem solid #b3261e;border-radius:2px;
+  padding:.7rem 1rem;margin:-1rem 0 2rem}
+.page-warning strong{color:#b3261e}
+.page-warning p{margin:0}
+.page-warning a{color:#8a1c16}
+.lapse-note{color:var(--sub);margin:.6rem 0 1rem 2.6rem}
+.doc-foot{font-family:var(--gothic);font-size:.85rem;border-top:1px solid var(--rule);
+  margin-top:4rem;padding-top:1.2rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center}
+.doc-foot .note{color:var(--sub);font-size:.8rem}
+.doc-foot .note a{color:var(--accent)}
+@media print{
+  .doc-foot .home-link{display:none}
+  .unofficial{background:none;border:1px solid #000;border-left:1px solid #000}
+  .page-warning{background:none;border:2px solid #000}
+}
+/* 非公式の注意書きとトップへ戻る ここまで */
+/* 表 ここから */
+.tbl{display:table;border-collapse:collapse;margin:.5em 0 .2em;font-size:.95em;width:100%}
+.tbl .tr{display:table-row}
+.tbl .td,.tbl .th{display:table-cell;border:1px solid #c9d0d8;padding:.25em .45em;vertical-align:top}
+.tbl .th{background:#f2f4f7;font-weight:700;text-align:center}
+.tbl-note{display:block;color:#5f6875;font-size:.8em;margin:0 0 .6em}
+table.rtbl{border-collapse:collapse;margin:.5em 0 .2em;font-size:.95em;width:100%}
+table.rtbl th,table.rtbl td{border:1px solid #c9d0d8;padding:.25em .45em;vertical-align:top;text-align:left}
+table.rtbl th{background:#f2f4f7;text-align:center}
+/* 表 ここまで */
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <button type="button" class="btn toc-open" id="toc-open">目次</button>
+    <h1 class="law-title">事件記録等の特別保存に関する規則</h1>
+    <span class="law-number">令和5年最高裁判所規則第9号　／　令和8年5月25日施行</span>
+    <div class="top-tools">
+      <div class="search-box">
+        <input type="search" id="q" placeholder="条文を検索（/ キー）" aria-label="条文を検索">
+        <span class="hit-count" id="hits"></span>
+      </div>
+      <button type="button" class="btn" id="prev" title="前の該当箇所">前</button>
+      <button type="button" class="btn" id="next" title="次の該当箇所">次</button>
+      <button type="button" class="btn" id="numeral" aria-pressed="true"
+        title="条番号の表記を切り替える">123</button>
+    </div>
+  </div>
+  <div class="crumb crumb-row">
+    <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）に戻ります">← 規則集トップ</a>
+    <a class="unofficial-badge" href="#unofficial" title="裁判所の公式ページではありません。正確な内容は原本PDFで確認してください。">非公式</a>
+    <span id="crumb"></span>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="toc" id="toc" aria-label="目次">
+    <h2>目次</h2>
+    <ul><li class="lv-div div-2"><a href="#d1">第１章　総則</a><ul><li class="lv-art" data-text="第一条1条目的目的この規則は、事件記録、事件書類又は少年調査記録（以下「記録等」という。）のうち、歴史的、社会的な意義を有し、史料又は参考資料として価値を有するものを適切かつ確実に選別し、国民共有の財産として保存し、後世に引き継いでいくことを目的とする。"><a href="#a1">第一条　目的</a></li><li class="lv-art" data-text="第二条2条定義定義この規則において「事件記録」とは、別表第一に掲げる事件及びその再審事件の記録をいう。この規則において「事件書類」とは、別表第一に掲げる事件及びその再審事件に関する書類で最高裁判所が別に定めるところにより事件記録から分離されたものをいう。この規則において「少年調査記録」とは、少年の処遇に関する意見書及び少年調査票その他少年の処遇上参考となる書類を編てつして作成されたものをいう。この規則において「特別保存」とは、記録等のうち、史料又は参考資料となるべきものについて、永久に保存することをいう。"><a href="#a2">第二条　定義</a></li><li class="lv-art" data-text="第三条3条特別保存に付する認定を行う者特別保存に付する認定を行う者記録等を特別保存に付する認定は、次の各号に掲げる区分に応じ、当該各号に定める裁判所の長が行う。ただし、既に特別保存に付する認定がされた記録等については、重ねて特別保存に付する認定を行わない。一事件記録及び事件書類（次号から第４号までに掲げるものを除く。） 当該事件の第一審裁判所（別表第一の２９の項に掲げる事件にあっては、当該事件を担当する執行官の所属する地方裁判所）二上訴裁判所において調停に付された事件に係る調停事件で当該上訴裁判所が処理したものの事件記録及び事件書類 当該調停に付された事件の事件記録を保存する裁判所三再審事件の事件記録 不服申立ての対象となった裁判がされた事件の事件記録を保存する裁判所四事件書類のうち、別表第一に掲げる事件又はその再審事件の移送の決定の原本、少額訴訟債権執行事件の移行の決定の原本及び別表第二に掲げる裁判書の原本 当該裁判をした裁判所五少年調査記録 特別保存に付する認定を行う原因となるべき事件について終局決定をした家庭裁判所"><a href="#a3">第三条　特別保存に付する認定を行う者</a></li><li class="lv-art" data-text="第四条4条特別保存に付する認定の効果特別保存に付する認定の効果特別保存に付する認定を行った記録等は、第６条の規定により送付する場合を除き、当該認定を行った裁判所の長の所属する裁判所において特別保存をする。"><a href="#a4">第四条　特別保存に付する認定の効果</a></li><li class="lv-art" data-text="第五条5条最高裁判所への移管最高裁判所への移管特別保存をした記録等は、最高裁判所の指示により、最高裁判所に移管することができる。"><a href="#a5">第五条　最高裁判所への移管</a></li><li class="lv-art" data-text="第六条6条内閣総理大臣への移管内閣総理大臣への移管公文書等の管理に関する法律（平成２１年法律第６６号）第１４条第１項の規定に基づく協議による定め（同法附則第３条の規定により同法第１４条第１項の規定に基づく協議による定めとみなされるものを含む。）において同法第２条第６項に規定する歴史公文書等として内閣総理大臣に移管することとされた記録等は、最高裁判所の指示を受けて独立行政法人国立公文書館に送付する。"><a href="#a6">第六条　内閣総理大臣への移管</a></li></ul></li><li class="lv-div div-2"><a href="#d8">第２章　特別保存の要望等</a><ul><li class="lv-art" data-text="第七条7条特別保存の要望特別保存の要望何人も、第３条本文の規定により特別保存に付する認定を行う裁判所の長に対し、最高裁判所が別に定めるところにより、記録等について、史料又は参考資料となるべきものに当たるとして、特別保存を要望することができる。"><a href="#a7">第七条　特別保存の要望</a></li><li class="lv-art" data-text="第八条8条委員会への求意見委員会への求意見前条の要望を受けた裁判所の長は、要望があった事件の記録等について特別保存に付さない認定をしようとする場合には、その適否について、次条の委員会に意見を求めなければならない。ただし、前条の要望があった少年調査記録について、既に他の家庭裁判所の長が特別保存に付する認定をした場合は、この限りでない。"><a href="#a8">第八条　委員会への求意見</a></li></ul></li><li class="lv-div div-2"><a href="#d11">第３章　記録の保存の在り方に関する委員会</a><ul><li class="lv-art" data-text="第九条9条設置設置最高裁判所に、記録の保存の在り方に関する委員会（以下「委員会」という。）を置く。"><a href="#a9">第九条　設置</a></li><li class="lv-art" data-text="第十条10条所掌事務所掌事務委員会は、次に掲げる事項について意見を述べる。一第８条本文の認定の適否二記録等の保存の在り方の見直しや特別保存の運用等に関する事項三一定の重大な社会事象が生じた場合にこれに関連する記録等の保存に関する事項"><a href="#a10">第十条　所掌事務</a></li><li class="lv-art" data-text="第十一条11条組織組織委員会は、委員６人で組織する。委員は、非常勤とする。"><a href="#a11">第十一条　組織</a></li><li class="lv-art" data-text="第十二条12条委員委員委員は、法律又は公文書の管理等に関して優れた識見を有する者の中から、最高裁判所が任命する。委員の任期は、３年とする。ただし、補欠の委員の任期は、前任者の残任期間とする。委員は、再任されることができる。委員の任期が満了したときは、当該委員は、後任者が任命されるまで引き続きその職務を行うものとする。最高裁判所は、委員が心身の故障のために職務の執行ができないと認める場合又は委員に職務上の義務違反その他委員たるに適しない非行があると認める場合には、その委員を罷免することができる。"><a href="#a12">第十二条　委員</a></li><li class="lv-art" data-text="第十三条13条委員長委員長委員会に、委員長を置き、委員の互選により選任する。委員長は、会務を総理し、委員会を代表する。委員長に事故があるときは、あらかじめ委員長の指名する委員が、その職務を代理する。"><a href="#a13">第十三条　委員長</a></li><li class="lv-art" data-text="第十四条14条会議会議委員長は、第８条本文の規定により意見を求められたときその他必要と認められるときは、委員会を招集する。委員会は、過半数の委員が出席しなければ、会議を開き、議決することができない。ただし、委員長が相当と認める場合において、委員が音声の送受信により同時に通話することができる方法により会議に関与したときは、当該委員は会議に出席したものとみなす。第１０条第１号に掲げる事項についての意見に関し議決するときは、出席した委員長及びその他の委員の過半数により決し、可否同数のときは、委員長の決するところによる。"><a href="#a14">第十四条　会議</a></li><li class="lv-art" data-text="第十五条15条庶務庶務委員会の庶務は、最高裁判所事務総局総務局において処理する。"><a href="#a15">第十五条　庶務</a></li><li class="lv-art" data-text="第十六条16条委員会の調査方法委員会の調査方法委員会は、必要があると認めるときは、第８条本文の規定により意見を求めた裁判所の長に対し記録等の提出、説明その他の必要な協力を依頼し、要望を申し出た者に対し意見書の提出を求めることができる。"><a href="#a16">第十六条　委員会の調査方法</a></li><li class="lv-art" data-text="第十七条17条手続の非公開手続の非公開委員会の行う手続は、公開しない。"><a href="#a17">第十七条　手続の非公開</a></li><li class="lv-art" data-text="第十八条18条意見書の送付等意見書の送付等委員会が第１０条の規定により意見を述べる場合には、同条第１号に掲げる事項についての意見は当該意見を求めた裁判所の長宛てに意見書を送付する方法により、その余の事項についての意見は最高裁判所長官宛てに意見書を送付する方法により行う。第８条本文の規定により委員会に意見を求めた裁判所の長は、前項に規定する意見書の送付を受けたときは、当該記録等について特別保存に付する認定又は特別保存に付さない認定を行い、その結果について委員会に報告する。"><a href="#a18">第十八条　意見書の送付等</a></li><li class="lv-art" data-text="第十九条19条委員会の運営委員会の運営この規則に定めるもののほか、委員会の運営に関し必要な事項は、委員会がこれを定める。"><a href="#a19">第十九条　委員会の運営</a></li></ul></li><li class="lv-div div-2"><a href="#d23">第４章　補則</a><ul><li class="lv-art" data-text="第二十条20条補則補則この規則に定めるもののほか、記録等の特別保存に関し必要な事項は、最高裁判所が定める。"><a href="#a20">第二十条　補則</a></li></ul></li><li class="lv-div div-1"><a href="#sup1">附則</a></li><li class="lv-div div-1"><a href="#sup2">附則　（令和６年３月１１日最高裁判所規則第９号）</a></li><li class="lv-div div-1"><a href="#sup3">附則　（令和７年１０月１６日最高裁判所規則第１２号）</a></li><li class="lv-div div-1"><a href="#sup4">附則　（令和８年５月１４日最高裁判所規則第９号）</a></li><li class="lv-div"><a href="#table-33">別表第一（第２条、第３条関係）</a></li><li class="lv-div"><a href="#table-34">別表第二（第３条関係）</a></li></ul>
+  </nav>
+  <main class="doc" id="doc-outer">
+    <div class="doc-head">
+      <h1>事件記録等の特別保存に関する規則</h1>
+      <div class="meta">令和5年最高裁判所規則第9号　／　令和8年5月25日施行　／　<a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本PDF p.1</a></div>
+    </div>
+    <aside class="unofficial" id="unofficial" aria-label="このページについての注意">
+      <p><strong>【非公式】</strong>このページは、裁判所が公開している規則のPDFを機械的にHTMLへ変換した<strong>非公式</strong>の資料です。裁判所が作成・確認したものではありません。</p>
+      <p>変換の過程で誤りや脱落が生じているおそれがあり、改正にも自動では追随しません。<strong>正確な内容は、必ず<a href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf" target="_blank" rel="noopener">原本PDF（裁判所ウェブサイト）</a>で確認してください。</strong>各条の「原本 p.○」から該当ページを開けます。</p>
+      <p>画面上部の「漢数字／123」で、条番号などを算用数字（号は丸数字）に置き換えて表示できます。これは読みやすくするための表示で、原文の表記ではありません。</p>
+      <p>別表・読替表などの<strong>表は、列の区切りがなくなり、文字の順序が原本と違って表示されることがあります。</strong>表は必ず原本PDFで確認してください。</p>
+    </aside>
+    <div id="doc">
+<h3 class="div-head" id="d1" data-path="第１章　総則"><span class="lbl">第１章</span>　総則</h3>
+<article class="art" id="a1" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_1"></span><div class="art-tools"><button type="button" data-anchor="a1" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（目的）</p><p class="para" id="a1-p1"><a class="art-no" href="#a1" data-kan="第一条" data-num="第1条">第1条</a><span class="body-text">この規則は、事件記録、事件書類又は少年調査記録（以下「記録等」という。）のうち、歴史的、社会的な意義を有し、史料又は参考資料として価値を有するものを適切かつ確実に選別し、国民共有の財産として保存し、後世に引き継いでいくことを目的とする。</span></p></article>
+<article class="art" id="a2" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_2"></span><div class="art-tools"><button type="button" data-anchor="a2" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（定義）</p><p class="para" id="a2-p1"><a class="art-no" href="#a2" data-kan="第二条" data-num="第2条">第2条</a><span class="body-text">この規則において「事件記録」とは、別表第一に掲げる事件及びその再審事件の記録をいう。</span></p><p class="para" id="a2-p2"><span class="pno">2</span><span class="body-text">この規則において「事件書類」とは、別表第一に掲げる事件及びその再審事件に関する書類で最高裁判所が別に定めるところにより事件記録から分離されたものをいう。</span></p><p class="para" id="a2-p3"><span class="pno">3</span><span class="body-text">この規則において「少年調査記録」とは、少年の処遇に関する意見書及び少年調査票その他少年の処遇上参考となる書類を編てつして作成されたものをいう。</span></p><p class="para" id="a2-p4"><span class="pno">4</span><span class="body-text">この規則において「特別保存」とは、記録等のうち、史料又は参考資料となるべきものについて、永久に保存することをいう。</span></p></article>
+<article class="art" id="a3" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_3"></span><div class="art-tools"><button type="button" data-anchor="a3" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=1" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（1ページ）を開きます">原本 p.1</a></div><p class="caption">（特別保存に付する認定を行う者）</p><p class="para" id="a3-p1"><a class="art-no" href="#a3" data-kan="第三条" data-num="第3条">第3条</a><span class="body-text">記録等を特別保存に付する認定は、次の各号に掲げる区分に応じ、当該各号に定める裁判所の長が行う。ただし、既に特別保存に付する認定がされた記録等については、重ねて特別保存に付する認定を行わない。</span></p><ol class="items"><li id="a3-p1-1"><span class="mk">一</span><span class="tx">事件記録及び事件書類（次号から第４号までに掲げるものを除く。） 当該事件の第一審裁判所（別表第一の２９の項に掲げる事件にあっては、当該事件を担当する執行官の所属する地方裁判所）</span></li><li id="a3-p1-2"><span class="mk">二</span><span class="tx">上訴裁判所において調停に付された事件に係る調停事件で当該上訴裁判所が処理したものの事件記録及び事件書類 当該調停に付された事件の事件記録を保存する裁判所</span></li><li id="a3-p1-3"><span class="mk">三</span><span class="tx">再審事件の事件記録 不服申立ての対象となった裁判がされた事件の事件記録を保存する裁判所</span></li><li id="a3-p1-4"><span class="mk">四</span><span class="tx">事件書類のうち、別表第一に掲げる事件又はその再審事件の移送の決定の原本、少額訴訟債権執行事件の移行の決定の原本及び別表第二に掲げる裁判書の原本 当該裁判をした裁判所</span></li><li id="a3-p1-5"><span class="mk">五</span><span class="tx">少年調査記録 特別保存に付する認定を行う原因となるべき事件について終局決定をした家庭裁判所</span></li></ol></article>
+<article class="art" id="a4" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_4"></span><div class="art-tools"><button type="button" data-anchor="a4" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（特別保存に付する認定の効果）</p><p class="para" id="a4-p1"><a class="art-no" href="#a4" data-kan="第四条" data-num="第4条">第4条</a><span class="body-text">特別保存に付する認定を行った記録等は、第６条の規定により送付する場合を除き、当該認定を行った裁判所の長の所属する裁判所において特別保存をする。</span></p></article>
+<article class="art" id="a5" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_5"></span><div class="art-tools"><button type="button" data-anchor="a5" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（最高裁判所への移管）</p><p class="para" id="a5-p1"><a class="art-no" href="#a5" data-kan="第五条" data-num="第5条">第5条</a><span class="body-text">特別保存をした記録等は、最高裁判所の指示により、最高裁判所に移管することができる。</span></p></article>
+<article class="art" id="a6" data-path="第１章　総則"><span class="anchor-alias" id="Mp-At_6"></span><div class="art-tools"><button type="button" data-anchor="a6" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（内閣総理大臣への移管）</p><p class="para" id="a6-p1"><a class="art-no" href="#a6" data-kan="第六条" data-num="第6条">第6条</a><span class="body-text">公文書等の管理に関する法律（平成２１年法律第６６号）第１４条第１項の規定に基づく協議による定め（同法附則第３条の規定により同法第１４条第１項の規定に基づく協議による定めとみなされるものを含む。）において同法第２条第６項に規定する歴史公文書等として内閣総理大臣に移管することとされた記録等は、最高裁判所の指示を受けて独立行政法人国立公文書館に送付する。</span></p></article>
+<h3 class="div-head" id="d8" data-path="第２章　特別保存の要望等"><span class="lbl">第２章</span>　特別保存の要望等</h3>
+<article class="art" id="a7" data-path="第２章　特別保存の要望等"><span class="anchor-alias" id="Mp-At_7"></span><div class="art-tools"><button type="button" data-anchor="a7" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（特別保存の要望）</p><p class="para" id="a7-p1"><a class="art-no" href="#a7" data-kan="第七条" data-num="第7条">第7条</a><span class="body-text">何人も、第３条本文の規定により特別保存に付する認定を行う裁判所の長に対し、最高裁判所が別に定めるところにより、記録等について、史料又は参考資料となるべきものに当たるとして、特別保存を要望することができる。</span></p></article>
+<article class="art" id="a8" data-path="第２章　特別保存の要望等"><span class="anchor-alias" id="Mp-At_8"></span><div class="art-tools"><button type="button" data-anchor="a8" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（委員会への求意見）</p><p class="para" id="a8-p1"><a class="art-no" href="#a8" data-kan="第八条" data-num="第8条">第8条</a><span class="body-text">前条の要望を受けた裁判所の長は、要望があった事件の記録等について特別保存に付さない認定をしようとする場合には、その適否について、次条の委員会に意見を求めなければならない。ただし、前条の要望があった少年調査記録について、既に他の家庭裁判所の長が特別保存に付する認定をした場合は、この限りでない。</span></p></article>
+<h3 class="div-head" id="d11" data-path="第３章　記録の保存の在り方に関する委員会"><span class="lbl">第３章</span>　記録の保存の在り方に関する委員会</h3>
+<article class="art" id="a9" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_9"></span><div class="art-tools"><button type="button" data-anchor="a9" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（設置）</p><p class="para" id="a9-p1"><a class="art-no" href="#a9" data-kan="第九条" data-num="第9条">第9条</a><span class="body-text">最高裁判所に、記録の保存の在り方に関する委員会（以下「委員会」という。）を置く。</span></p></article>
+<article class="art" id="a10" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_10"></span><div class="art-tools"><button type="button" data-anchor="a10" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（所掌事務）</p><p class="para" id="a10-p1"><a class="art-no" href="#a10" data-kan="第十条" data-num="第10条">第10条</a><span class="body-text">委員会は、次に掲げる事項について意見を述べる。</span></p><ol class="items"><li id="a10-p1-1"><span class="mk">一</span><span class="tx">第８条本文の認定の適否</span></li><li id="a10-p1-2"><span class="mk">二</span><span class="tx">記録等の保存の在り方の見直しや特別保存の運用等に関する事項</span></li><li id="a10-p1-3"><span class="mk">三</span><span class="tx">一定の重大な社会事象が生じた場合にこれに関連する記録等の保存に関する事項</span></li></ol></article>
+<article class="art" id="a11" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_11"></span><div class="art-tools"><button type="button" data-anchor="a11" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（組織）</p><p class="para" id="a11-p1"><a class="art-no" href="#a11" data-kan="第十一条" data-num="第11条">第11条</a><span class="body-text">委員会は、委員６人で組織する。</span></p><p class="para" id="a11-p2"><span class="pno">2</span><span class="body-text">委員は、非常勤とする。</span></p></article>
+<article class="art" id="a12" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_12"></span><div class="art-tools"><button type="button" data-anchor="a12" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=2" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（2ページ）を開きます">原本 p.2</a></div><p class="caption">（委員）</p><p class="para" id="a12-p1"><a class="art-no" href="#a12" data-kan="第十二条" data-num="第12条">第12条</a><span class="body-text">委員は、法律又は公文書の管理等に関して優れた識見を有する者の中から、最高裁判所が任命する。</span></p><p class="para" id="a12-p2"><span class="pno">2</span><span class="body-text">委員の任期は、３年とする。ただし、補欠の委員の任期は、前任者の残任期間とする。</span></p><p class="para" id="a12-p3"><span class="pno">3</span><span class="body-text">委員は、再任されることができる。</span></p><p class="para" id="a12-p4"><span class="pno">4</span><span class="body-text">委員の任期が満了したときは、当該委員は、後任者が任命されるまで引き続きその職務を行うものとする。</span></p><p class="para" id="a12-p5"><span class="pno">5</span><span class="body-text">最高裁判所は、委員が心身の故障のために職務の執行ができないと認める場合又は委員に職務上の義務違反その他委員たるに適しない非行があると認める場合には、その委員を罷免することができる。</span></p></article>
+<article class="art" id="a13" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_13"></span><div class="art-tools"><button type="button" data-anchor="a13" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（委員長）</p><p class="para" id="a13-p1"><a class="art-no" href="#a13" data-kan="第十三条" data-num="第13条">第13条</a><span class="body-text">委員会に、委員長を置き、委員の互選により選任する。</span></p><p class="para" id="a13-p2"><span class="pno">2</span><span class="body-text">委員長は、会務を総理し、委員会を代表する。</span></p><p class="para" id="a13-p3"><span class="pno">3</span><span class="body-text">委員長に事故があるときは、あらかじめ委員長の指名する委員が、その職務を代理する。</span></p></article>
+<article class="art" id="a14" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_14"></span><div class="art-tools"><button type="button" data-anchor="a14" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（会議）</p><p class="para" id="a14-p1"><a class="art-no" href="#a14" data-kan="第十四条" data-num="第14条">第14条</a><span class="body-text">委員長は、第８条本文の規定により意見を求められたときその他必要と認められるときは、委員会を招集する。</span></p><p class="para" id="a14-p2"><span class="pno">2</span><span class="body-text">委員会は、過半数の委員が出席しなければ、会議を開き、議決することができない。ただし、委員長が相当と認める場合において、委員が音声の送受信により同時に通話することができる方法により会議に関与したときは、当該委員は会議に出席したものとみなす。</span></p><p class="para" id="a14-p3"><span class="pno">3</span><span class="body-text">第１０条第１号に掲げる事項についての意見に関し議決するときは、出席した委員長及びその他の委員の過半数により決し、可否同数のときは、委員長の決するところによる。</span></p></article>
+<article class="art" id="a15" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_15"></span><div class="art-tools"><button type="button" data-anchor="a15" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（庶務）</p><p class="para" id="a15-p1"><a class="art-no" href="#a15" data-kan="第十五条" data-num="第15条">第15条</a><span class="body-text">委員会の庶務は、最高裁判所事務総局総務局において処理する。</span></p></article>
+<article class="art" id="a16" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_16"></span><div class="art-tools"><button type="button" data-anchor="a16" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（委員会の調査方法）</p><p class="para" id="a16-p1"><a class="art-no" href="#a16" data-kan="第十六条" data-num="第16条">第16条</a><span class="body-text">委員会は、必要があると認めるときは、第８条本文の規定により意見を求めた裁判所の長に対し記録等の提出、説明その他の必要な協力を依頼し、要望を申し出た者に対し意見書の提出を求めることができる。</span></p></article>
+<article class="art" id="a17" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_17"></span><div class="art-tools"><button type="button" data-anchor="a17" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（手続の非公開）</p><p class="para" id="a17-p1"><a class="art-no" href="#a17" data-kan="第十七条" data-num="第17条">第17条</a><span class="body-text">委員会の行う手続は、公開しない。</span></p></article>
+<article class="art" id="a18" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_18"></span><div class="art-tools"><button type="button" data-anchor="a18" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（意見書の送付等）</p><p class="para" id="a18-p1"><a class="art-no" href="#a18" data-kan="第十八条" data-num="第18条">第18条</a><span class="body-text">委員会が第１０条の規定により意見を述べる場合には、同条第１号に掲げる事項についての意見は当該意見を求めた裁判所の長宛てに意見書を送付する方法により、その余の事項についての意見は最高裁判所長官宛てに意見書を送付する方法により行う。</span></p><p class="para" id="a18-p2"><span class="pno">2</span><span class="body-text">第８条本文の規定により委員会に意見を求めた裁判所の長は、前項に規定する意見書の送付を受けたときは、当該記録等について特別保存に付する認定又は特別保存に付さない認定を行い、その結果について委員会に報告する。</span></p></article>
+<article class="art" id="a19" data-path="第３章　記録の保存の在り方に関する委員会"><span class="anchor-alias" id="Mp-At_19"></span><div class="art-tools"><button type="button" data-anchor="a19" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（委員会の運営）</p><p class="para" id="a19-p1"><a class="art-no" href="#a19" data-kan="第十九条" data-num="第19条">第19条</a><span class="body-text">この規則に定めるもののほか、委員会の運営に関し必要な事項は、委員会がこれを定める。</span></p></article>
+<h3 class="div-head" id="d23" data-path="第４章　補則"><span class="lbl">第４章</span>　補則</h3>
+<article class="art" id="a20" data-path="第４章　補則"><span class="anchor-alias" id="Mp-At_20"></span><div class="art-tools"><button type="button" data-anchor="a20" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=3" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（3ページ）を開きます">原本 p.3</a></div><p class="caption">（補則）</p><p class="para" id="a20-p1"><a class="art-no" href="#a20" data-kan="第二十条" data-num="第20条">第20条</a><span class="body-text">この規則に定めるもののほか、記録等の特別保存に関し必要な事項は、最高裁判所が定める。</span></p></article>
+<h2 class="div-head" id="sup1" data-path="附則　"><span class="lbl">附則</span></h2>
+<article class="art noarticle" id="sup-body-1" data-path="附則"><div class="art-tools"><button type="button" data-anchor="sup-body-1" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=4" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（4ページ）を開きます">原本 p.4</a></div><p class="para" id="sup-body-1-p1"><span class="body-text">この規則は、令和６年１月３０日から施行する。ただし、附則第３項の規定は、公布の日から施行する。</span></p><p class="para" id="sup-body-1-p2"><span class="pno">2</span><span class="body-text">この規則の施行の際現に事件記録等保存規程及び少年調査記録規程の一部を改正する規程（令和５年最高裁判所規程第１号。以下この項において「改正規程」という。）第１条の規定による改正前の事件記録等保存規程（昭和３９年最高裁判所規程第８号）第９条第２項又は改正規程第２条の規定による改正前の少年調査記録規程（昭和２９年最高裁判所規程第５号）第８条第２項の規定により保存期間満了の後も保存されている記録等は、第３条本文の規定による特別保存に付する認定がされたものとみなす。</span></p><p class="para" id="sup-body-1-p3"><span class="pno">3</span><span class="body-text">第１２条第１項の規定による委員会の委員の任命に関し必要な行為は、この規則の施行日前においても、同項の規定の例によりすることができる。</span></p></article>
+<h2 class="div-head" id="sup2" data-path="附則　（令和６年３月１１日最高裁判所規則第９号）"><span class="lbl">附則</span>　（令和６年３月１１日最高裁判所規則第９号）</h2>
+<article class="art noarticle" id="sup-body-2" data-path="附則"><div class="art-tools"><button type="button" data-anchor="sup-body-2" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=4" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（4ページ）を開きます">原本 p.4</a></div><p class="para" id="sup-body-2-p1"><span class="body-text">この規則は、令和６年４月１日から施行する。</span></p></article>
+<h2 class="div-head" id="sup3" data-path="附則　（令和７年１０月１６日最高裁判所規則第１２号）"><span class="lbl">附則</span>　（令和７年１０月１６日最高裁判所規則第１２号）</h2>
+<article class="art noarticle" id="sup-body-3" data-path="附則"><div class="art-tools"><button type="button" data-anchor="sup-body-3" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=4" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（4ページ）を開きます">原本 p.4</a></div><p class="para" id="sup-body-3-p1"><span class="body-text">この規則は、令和７年１１月４日から施行する。</span></p></article>
+<h2 class="div-head" id="sup4" data-path="附則　（令和８年５月１４日最高裁判所規則第９号）"><span class="lbl">附則</span>　（令和８年５月１４日最高裁判所規則第９号）</h2>
+<article class="art noarticle" id="sup-body-4" data-path="附則"><div class="art-tools"><button type="button" data-anchor="sup-body-4" title="この条へのリンクをコピー">リンク</button><a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=4" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（4ページ）を開きます">原本 p.4</a></div><p class="para" id="sup-body-4-p1"><span class="body-text">この規則は、事業性融資の推進等に関する法律（令和６年法律第５２号）の施行の日（令和８年５月２５日）から施行する。</span></p></article>
+<section class="raw" id="table-33" data-path="別表第一（第２条、第３条関係）"><h3>別表第一（第２条、第３条関係） <a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=5" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（5ページ）を開きます">原本 p.5</a></h3><table class="rtbl" data-pdf-page="5–6"><tr><td></td><td>事件の種類</td></tr><tr><td>１</td><td>和解事件</td></tr><tr><td>２</td><td>督促事件</td></tr><tr><td>３</td><td>少額訴訟事件少額訴訟判決に対する異議申立て事件民事通常訴訟事件手形訴訟事件及び小切手訴訟事件人事訴訟事件行政訴訟事件（選挙に関する訴訟事件を含む。）</td></tr><tr><td>４</td><td>公示催告事件</td></tr><tr><td>５</td><td>保全命令事件</td></tr><tr><td>６</td><td>民事一般調停事件宅地建物調停事件商事調停事件農事調停事件鉱害調停事件交通調停事件公害等調停事件特定調停事件</td></tr><tr><td>７</td><td>過料事件</td></tr><tr><td>８</td><td>民事非訟事件商事非訟事件</td></tr><tr><td>９</td><td>借地非訟事件</td></tr><tr><td>１０</td><td>罹災都市借地借家臨時処理事件及び接収不動産に関する借地借家臨時処理事件</td></tr><tr><td>１１</td><td>発信者情報開示命令事件</td></tr><tr><td>１２</td><td>配偶者暴力等に関する保護命令事件</td></tr><tr><td>１３</td><td>労働審判事件</td></tr><tr><td>１４</td><td>少額訴訟債権執行事件事情届に基づいて執行裁判所が実施する配当等手続事件不動産、船舶、航空機、自動車、建設機械及び小型船舶に対する強制執行事件債権及びその他の財産権に対する強制執行事件不動産、船舶、航空機、自動車、建設機械及び小型船舶を目的とする担保権の実行としての競売等事件債権及びその他の財産権を目的とする担保権の実行及び行使事件財産開示事件第三者からの情報取得事件企業担保権実行事件</td></tr><tr><td>１５</td><td>破産事件再生事件小規模個人再生事件給与所得者等再生事件会社更生事件承認援助事件企業価値担保権実行事件船舶所有者等責任制限事件油濁等損害賠償責任制限事件</td></tr><tr><td>１６</td><td>簡易確定事件</td></tr><tr><td>１７</td><td>仲裁関係事件</td></tr><tr><td>１８</td><td>特定和解の執行決定事件</td></tr><tr><td>１９</td><td>人身保護事件</td></tr><tr><td>２０</td><td>家事審判事件</td></tr><tr><td>２１</td><td>家事調停事件</td></tr><tr><td>２２</td><td>子の返還申立事件</td></tr><tr><td>２３</td><td>少年保護事件（少年法（昭和２３年法律第１６８号）第１８条、第１９条第２項、第２０条第１項又は第６２条第１項の決定により終局した事件を除く。）</td></tr><tr><td>２４</td><td>準少年保護事件</td></tr><tr><td>２５</td><td>医療観察処遇事件</td></tr><tr><td>２６</td><td>法廷等の秩序維持に関する法律違反事件</td></tr><tr><td>２７</td><td>裁判官の分限事件</td></tr><tr><td>２８</td><td>民事雑事件行政雑事件人身保護雑事件執行雑事件家事雑事件少年審判雑事件医療観察雑事件</td></tr><tr><td>２９</td><td>執行官法（昭和４１年法律第１１１号）第１７条第１項の執行記録が作成された事件</td></tr><tr><td>３０</td><td>刑事損害賠償命令事件</td></tr><tr><td>３１</td><td>その他の事件で、最高裁判所民事判例集、最高裁判所裁判集（民事）、最高裁判所刑事判例集又は最高裁判所裁判集（刑事）のいずれかに判決等が登載されたもの</td></tr></table><p class="tbl-note">（表は、原本PDFの表を読み取って組み直したものです。原本 p.5–6 で確認してください）</p></section>
+<section class="raw" id="table-34" data-path="別表第二（第３条関係）"><h3>別表第二（第３条関係） <a class="src" href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf#page=7" target="_blank" rel="noopener" title="裁判所ウェブサイトの原本PDF（7ページ）を開きます">原本 p.7</a></h3><table class="rtbl" data-pdf-page="7–8"><tr><td></td><td>事件の種類</td><td>裁判書の種類</td></tr><tr><td>１</td><td>民事上告提起事件民事上告受理申立て事件民事特別上告提起事件民事抗告提起事件民事特別抗告提起事件民事許可抗告申立て事件行政上告提起事件行政上告受理申立て事件行政特別上告提起事件行政抗告提起事件行政特別抗告提起事件行政許可抗告申立て事件</td><td>上告状却下命令の原本上告受理申立書却下命令の原本特別上告状却下命令の原本再抗告状却下命令の原本特別抗告状却下命令の原本許可抗告申立書却下命令の原本</td></tr><tr><td></td><td></td><td>上告却下決定の原本上告受理申立て却下決定の原本特別上告却下決定の原本抗告却下決定の原本再抗告却下決定の原本特別抗告却下決定の原本抗告不許可決定の原本移送の決定の原本</td></tr><tr><td>２</td><td>民事控訴事件行政控訴事件</td><td>控訴状却下命令の原本</td></tr><tr><td></td><td></td><td>控訴却下決定の原本移送の決定の原本</td></tr><tr><td></td><td></td><td>判決の原本</td></tr><tr><td>３</td><td>民事抗告事件民事特別抗告事件民事許可抗告事件行政抗告事件行政特別抗告事件行政許可抗告事件少年保護抗告事件少年保護抗告受理申立て事件医療観察抗告事件法廷等の秩序維持に関する法律違反抗告事件法廷等の秩序維持に関する法律違反異議申立事件法廷等の秩序維持に関する法律違反特別抗告事件裁判官の分限抗告事件</td><td>抗告状却下命令の原本</td></tr><tr><td></td><td></td><td>保全命令の原本保全命令を取り消し、又は変更する裁判の原本少年保護抗告事件の終局決定の原本医療観察抗告事件の終局決定の原本</td></tr><tr><td></td><td></td><td>借地非訟事件の終局決定の原本（抗告を却下するものを除く。）罹災都市借地借家臨時処理事件及び接収不動産に関する借地借家臨時処理事件の裁判上の和解と同一の効力を有する決定の原本破産手続開始の決定の原本破産法（平成１６年法律第７５号）第２５２条第１項及び第２項の免責許可の決定の原本民事再生法（平成１１年法律第２２５号）第２３５条第１項（同法第２４４条において準用する場合を含む。）の免責の決定の原本破産法第２５４条第１項の免責取消しの決定の原本復権の決定の原本簡易確定手続開始の決定の原本執行認許の決定の原本家事審判事件の終局決定の原本（抗告を却下するものを除く。）子の返還申立事件の終局決定の原本（抗告を却下するものを除く。）国際的な子の奪取の民事上の側面に関する条約の実施に関する法律（平成２５年法律第４８号）第１１７条第４項の終局決定を変更する決定又は同条第５項の決定（同条第１項の規定により終局決定を変更する決定をいう。）を変更する決定の原本訴訟等の費用の額の確定の決定の原本訴訟上の救助又は手続上の救助により納付を猶予された費用の支払を命ずる決定又は取立ての決定の原本秘密保持命令又は秘密保持命令の取消しの決定の原本その他の終局決定の原本</td></tr><tr><td>４</td><td>民事上告事件民事上告受理事件民事特別上告事件行政上告事件行政上告受理事件行政特別上告事件</td><td>上告却下決定の原本上告棄却決定の原本上告不受理決定の原本特別上告却下決定の原本特別上告棄却決定の原本移送の決定の原本</td></tr><tr><td></td><td></td><td>判決の原本</td></tr><tr><td>５</td><td></td><td>国庫において立て替えた費用の取立ての決定の原本</td></tr></table><p class="tbl-note">（表は、原本PDFの表を読み取って組み直したものです。原本 p.7–8 で確認してください）</p></section>
+    </div>
+    <aside class="notes"><p>読み取りに関する注意</p><ul><li>題名に続く改正経過・制定文は、本文に含めていません。</li><li>目次は、原本PDFの目次ではなく、条見出しから作り直したものです。</li><li>各条の「原本 p.○」は、裁判所ウェブサイトに掲載されているPDF（https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf）の該当ページを開きます。</li></ul></aside>
+    <div class="foot">出典：裁判所ウェブサイト掲載のPDF（R8_5tokubetuhozonkisoku.pdf）　／　最高裁規則ビューア 1.9.0 で 2026年09月02日 に変換　
+    条文の正確な内容は原本で確認してください。</div>
+    <div class="doc-foot">
+      <a class="home-link" href="../index.html">← 規則集トップに戻る</a>
+      <span class="note">非公式の資料です。正確な内容は<a href="https://www.courts.go.jp/assets/R8_5tokubetuhozonkisoku.pdf" target="_blank" rel="noopener">原本PDF</a>で確認してください。</span>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- ページ用スクリプト ここから -->
+<script>/* rule-page-script 1.16.0 */
+(function(){
+  "use strict";
+  var doc = document.getElementById("doc");
+  var input = document.getElementById("q");
+  var hitLabel = document.getElementById("hits");
+  var crumb = document.getElementById("crumb");
+  var toc = document.getElementById("toc");
+  var toast = document.getElementById("toast");
+  var pristine = doc.innerHTML;
+  var hits = [];
+  var cursor = -1;
+
+  function say(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(say._t);
+    say._t = setTimeout(function(){ toast.classList.remove("show"); }, 1600);
+  }
+
+  /* ============================================ 番号の表記（漢数字⇔算用数字）
+     「第百十一条第一項第二号」と「第111条第1項第2号」を相互に変換する。
+     「一般的」「十分」「一部」のような語に触れないよう、「第」＋数字＋
+     （条・項・号・編・章・節・款・目）の形だけを対象にする。
+     このかたまりは規則のページと規則集の入口ページの両方で使う */
+  var KAN = "〇零一二三四五六七八九十百千";
+  var NUMCH = KAN + "０１２３４５６７８９0123456789";
+  var UNITS = "条項号編章節款目";
+  var REF = new RegExp("第([" + NUMCH + "]+)([" + UNITS + "])", "g");
+  var TAIL = new RegExp("^の([" + NUMCH + "]+)");
+  var PURE = new RegExp("^[" + KAN + "]+$");
+  
+  /* 単位のすぐ後ろに来ると別の語になる字。「第一条件」「同一項目」を避ける。
+     号は「第○号」の形が参照以外に現れないため置かない
+     （「同第一四号外国倒産処理手続…」のような続き方が実際にある） */
+  var STOP = {"条": "件約例文理款項", "項": "目", "号": "",
+              "編": "", "章": "", "節": "", "款": "", "目": "的"};
+  /* 枝番（「第三十二条の三」「第二節の二」）を許す単位。項には枝番が付かない */
+  var BRANCH = {"条": 1, "号": 1, "編": 1, "章": 1, "節": 1, "款": 1, "目": 1};
+  /* 枝番のあとに続いてよい漢字。これ以外の漢字が続くときは枝番と見ない
+     （「法第百五十六条の一般的基準」の「の一」を拾わないための守り） */
+  var BRANCH_OK = "第中等及並又若本各前後同他号条項規定関";
+  
+  function toInt(s){
+    s = s.replace(/[０-９]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+    });
+    if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+    var D = {"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+    var U = {"十":10,"百":100,"千":1000};
+    var plain = true, i;
+    for (i = 0; i < s.length; i++){ if (!(s.charAt(i) in D)){ plain = false; break; } }
+    if (plain){
+      if (s.length === 1) return D[s];
+      var t = "";
+      for (i = 0; i < s.length; i++) t += D[s.charAt(i)];
+      return parseInt(t, 10);
+    }
+    var total = 0, cur = 0;
+    for (i = 0; i < s.length; i++){
+      var c = s.charAt(i);
+      if (c in D){ cur = D[c]; }
+      else if (c in U){ total += (cur || 1) * U[c]; cur = 0; }
+      else { return NaN; }
+    }
+    return total + cur;
+  }
+  
+  /* 整数を法令の漢数字表記にする（1〜9999） */
+  function toKan(n){
+    if (!(n > 0) || n > 9999) return "";
+    var D = "〇一二三四五六七八九", U = ["", "十", "百", "千"];
+    var out = "", digits = String(n).split("");
+    for (var i = 0; i < digits.length; i++){
+      var d = parseInt(digits[i], 10), pos = digits.length - 1 - i;
+      if (d === 0) continue;
+      out += (d === 1 && pos > 0 ? "" : D.charAt(d)) + U[pos];
+    }
+    return out;
+  }
+  
+  /* text の中の参照を、数字の書き方を差し替えながら組み立てる。
+     write(整数) が実際の表記を返す */
+  function rewrite(text, write){
+    if (!text || text.indexOf("第") < 0) return text;
+    var out = "", last = 0, m;
+    REF.lastIndex = 0;
+    while ((m = REF.exec(text)) !== null){
+      var num = toInt(m[1]), unit = m[2];
+      var end = m.index + m[0].length;
+      if (isNaN(num) || num === 0) continue;
+      var nxt = text.charAt(end);
+      /* 空文字の indexOf は 0 を返すので、続く文字があるときだけ見る */
+      if (nxt && STOP[unit].indexOf(nxt) >= 0) continue;
+      var branch = "";
+      if (BRANCH[unit]){
+        var rest = text.slice(end), t;
+        while ((t = rest.match(TAIL)) !== null){
+          var bn = toInt(t[1]);
+          if (isNaN(bn) || bn === 0) break;
+          var after = rest.charAt(t[0].length);
+          if (after && /[\u4e00-\u9fff]/.test(after) && BRANCH_OK.indexOf(after) < 0) break;
+          var bw = write(bn);
+          if (!bw) break;
+          branch += "の" + bw;
+          rest = rest.slice(t[0].length);
+          end += t[0].length;
+        }
+      }
+      var w = write(num);
+      if (!w) continue;
+      out += text.slice(last, m.index) + "第" + w + unit + branch;
+      last = end;
+      REF.lastIndex = end;
+    }
+    return last ? out + text.slice(last) : text;
+  }
+  
+  function toArabic(text){ return rewrite(text, function(n){ return String(n); }); }
+  function toKansuji(text){ return rewrite(text, toKan); }
+
+  /* 書き換えるところ。本文・号の文・見出しのかっこ書き・別表・
+     章節の見出しの番号（<span class="lbl">第一章</span>）。
+     条ごとの改正沿革の注記（昭二八最裁規二一・…）は、年月日と混ざって
+     読みにくくなるため原本の表記のままにしておく */
+  var BODY_SEL = ".body-text, .tx, .caption, .raw h3, .raw pre, .div-head .lbl";
+
+  function convertIn(root, sel){
+    var nodes = root.querySelectorAll(sel), i, j;
+    for (i = 0; i < nodes.length; i++){
+      var walker = document.createTreeWalker(nodes[i], NodeFilter.SHOW_TEXT, null, false);
+      var texts = [], n;
+      while ((n = walker.nextNode())) texts.push(n);
+      for (j = 0; j < texts.length; j++){
+        var v = toArabic(texts[j].nodeValue);
+        if (v !== texts[j].nodeValue) texts[j].nodeValue = v;
+      }
+    }
+  }
+
+  /* 行頭の号の番号は丸数字にする。①は20までしか安心して使えないので、
+     21号以上まである条では、その条だけ全部を素の数字にしてそろえる。
+     イロハや(1)はもとの表記のままにする */
+  var CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+
+  function convertMarkers(){
+    var lists = doc.querySelectorAll("ol.items"), i, j;
+    for (i = 0; i < lists.length; i++){
+      var kids = lists[i].children, marks = [], vals = [], top = 0;
+      for (j = 0; j < kids.length; j++){
+        if (kids[j].nodeName !== "LI") continue;
+        var mk = kids[j].firstElementChild;
+        if (!mk || mk.className !== "mk") continue;
+        var raw = mk.textContent.trim();
+        if (!PURE.test(raw)) continue;          /* イロハ・(1) などは触らない */
+        var val = toInt(raw);
+        if (isNaN(val) || val <= 0) continue;
+        marks.push(mk);
+        vals.push(val);
+        if (val > top) top = val;
+      }
+      var circled = top <= CIRCLED.length;
+      for (j = 0; j < marks.length; j++){
+        marks[j].textContent = circled ? CIRCLED.charAt(vals[j] - 1) : String(vals[j]);
+      }
+    }
+  }
+
+  function convertBody(){
+    convertIn(doc, BODY_SEL);
+    convertMarkers();
+  }
+
+  /* ------------------------------------------------ 表記の切り替えスイッチ */
+  /* 「123」のボタンを、法令名のすぐ右に置いた二択のスイッチに作り替える。
+     いまどちらのモードかが一目で分かるようにする。見た目の指定は
+     ここから差し込む（公開済みのページはCSSが古いままのため） */
+  var SWITCH_CSS = ""
+    + ".numeral-switch{display:inline-flex;align-items:stretch;margin:0 0 0 .1rem;"
+    + "padding:0;border:1px solid var(--rule);border-radius:3px;overflow:hidden;"
+    + "background:var(--paper);font-family:var(--gothic);cursor:pointer;"
+    + "line-height:1;vertical-align:middle}"
+    + ".numeral-switch:hover{border-color:var(--accent)}"
+    + ".numeral-switch .seg{display:block;padding:.3rem .55rem;font-size:.78rem;"
+    + "color:var(--sub);white-space:nowrap}"
+    + ".numeral-switch .seg.on{background:var(--accent);color:#fff;font-weight:700}"
+    + ".numeral-switch .seg-num{font-family:var(--gothic);letter-spacing:.02em}"
+    + ".numeral-mode{font-size:.72rem;color:var(--sub);margin-left:.35rem;"
+    + "white-space:nowrap;font-family:var(--gothic)}"
+    + "@media (max-width:640px){.numeral-mode{display:none}}";
+
+  var numeralBtn = document.getElementById("numeral");
+  var modeLabel = null;
+
+  function buildSwitch(){
+    if (!numeralBtn) return;
+    var style = document.createElement("style");
+    style.textContent = SWITCH_CSS;
+    document.head.appendChild(style);
+
+    numeralBtn.className = "numeral-switch";
+    numeralBtn.innerHTML =
+      '<span class="seg seg-kan">漢数字</span><span class="seg seg-num">123</span>';
+
+    /* 法令名のすぐ右へ移す。いまどちらかを示す言葉もその隣に置く */
+    var title = document.querySelector(".law-title");
+    modeLabel = document.createElement("span");
+    modeLabel.className = "numeral-mode";
+    if (title && title.parentNode){
+      title.parentNode.insertBefore(numeralBtn, title.nextSibling);
+      numeralBtn.parentNode.insertBefore(modeLabel, numeralBtn.nextSibling);
+    } else {
+      numeralBtn.appendChild(modeLabel);
+    }
+  }
+
+  function paintSwitch(useArabic){
+    if (!numeralBtn) return;
+    var kan = numeralBtn.querySelector(".seg-kan");
+    var num = numeralBtn.querySelector(".seg-num");
+    if (kan) kan.classList.toggle("on", !useArabic);
+    if (num) num.classList.toggle("on", useArabic);
+    if (modeLabel) modeLabel.textContent = useArabic ? "算用数字モード" : "漢数字モード";
+    numeralBtn.title = useArabic
+      ? "いま算用数字（第2条・①）で表示しています。押すと漢数字（第二条・一）に戻ります"
+      : "いま漢数字（第二条・一）で表示しています。押すと算用数字（第2条・①）にします";
+  }
+
+  buildSwitch();
+  var original = doc.innerHTML;        /* 漢数字のままの原本。戻すときに使う */
+  var tocOriginal = toc ? toc.innerHTML : "";
+  var arabicOn = numeralBtn.getAttribute("aria-pressed") === "true";
+
+  function applyNumeral(useArabic){
+    var term = input.value;
+    doc.innerHTML = original;          /* いったん原本に戻してから作り直す */
+    if (toc) toc.innerHTML = tocOriginal;
+    var nodes = doc.querySelectorAll(".art-no");
+    for (var i = 0; i < nodes.length; i++){
+      var el = nodes[i];
+      var v = useArabic ? el.getAttribute("data-num") : el.getAttribute("data-kan");
+      if (v) el.textContent = v;
+    }
+    if (useArabic){
+      convertBody();
+      /* 目次も本文と同じ表記にそろえる。しぼり込みは data-text（原本の表記）で
+         見ているので、見た目を変えても効き方は変わらない */
+      if (toc) convertIn(toc, "a");
+    }
+    arabicOn = useArabic;
+    numeralBtn.setAttribute("aria-pressed", useArabic ? "true" : "false");
+    paintSwitch(useArabic);
+    pristine = doc.innerHTML;
+    if (term) highlight(term);         /* 検索中なら色付けを掛け直す */
+  }
+  numeralBtn.addEventListener("click", function(){
+    applyNumeral(!arabicOn);
+    try { localStorage.setItem("rule-numeral", arabicOn ? "1" : "0"); } catch(e){}
+  });
+  try {
+    /* 既定の表記は原本に合わせてある。前回の切り替えが残っていればそれに従う */
+    var saved = localStorage.getItem("rule-numeral");
+    if (saved === "1" || saved === "0") arabicOn = saved === "1";
+  } catch(e){}
+  if (arabicOn) applyNumeral(true);      /* 本文の番号も表記をそろえる */
+  else paintSwitch(false);
+
+  /* -------------------------------------------------------------- 検索処理 */
+  /* 検索の対象にしないもの。リンクの中の条文（「法第百十一条」など）は
+     検索できるようにし、道具立て（「リンク」「原本 p.○」）だけを除く */
+  var SKIP = {SCRIPT:1, STYLE:1, MARK:1, BUTTON:1};
+  var SKIP_SEL = ".art-tools, a.src, .anchor-alias";
+  function skipNode(n){
+    var p = n.parentNode;
+    if (!p) return true;
+    if (SKIP[p.nodeName]) return true;
+    if (p.closest && p.closest(SKIP_SEL)) return true;
+    return false;
+  }
+  /* 「第111条」と入れても漢数字のページで当たるように、いま画面に出ている
+     表記に合わせて検索語を読み替える */
+  function forDisplay(term){
+    if (!term || term.indexOf("第") < 0) return term;
+    var v = arabicOn ? toArabic(term) : toKansuji(term);
+    return v || term;
+  }
+
+  /* 空白で区切った語をすべて拾う。番号は画面に出ている表記に読み替える */
+  function splitTerms(raw){
+    var out = [], seen = {};
+    var parts = (raw || "").split(/[\s\u3000]+/);
+    for (var i = 0; i < parts.length; i++){
+      var w = forDisplay(parts[i]);
+      if (w && !seen[w]){ seen[w] = 1; out.push(w); }
+    }
+    return out;
+  }
+
+  /* 1つの文の中で、いずれかの語が最初に現れる位置を返す */
+  function firstOf(text, terms, from){
+    var at = -1, len = 0;
+    for (var i = 0; i < terms.length; i++){
+      var j = text.indexOf(terms[i], from);
+      if (j >= 0 && (at < 0 || j < at || (j === at && terms[i].length > len))){
+        at = j;
+        len = terms[i].length;
+      }
+    }
+    return at < 0 ? null : {at: at, len: len};
+  }
+
+  function hasAny(text, terms){
+    for (var i = 0; i < terms.length; i++) if (text.indexOf(terms[i]) >= 0) return true;
+    return false;
+  }
+
+  function highlight(raw){
+    var terms = splitTerms(raw);
+    doc.innerHTML = pristine;
+    hits = [];
+    cursor = -1;
+    if (!terms.length){ hitLabel.textContent = ""; refreshToc("", []); return; }
+    var walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT, {
+      acceptNode: function(n){
+        if (!n.nodeValue || !hasAny(n.nodeValue, terms)) return NodeFilter.FILTER_REJECT;
+        if (skipNode(n)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var targets = [];
+    var node;
+    while ((node = walker.nextNode())) targets.push(node);
+    for (var i = 0; i < targets.length; i++){
+      var t = targets[i], text = t.nodeValue, pos = 0;
+      var frag = document.createDocumentFragment(), found;
+      while ((found = firstOf(text, terms, pos)) !== null){
+        if (found.at > pos) frag.appendChild(document.createTextNode(text.slice(pos, found.at)));
+        var m = document.createElement("mark");
+        m.textContent = text.substr(found.at, found.len);
+        frag.appendChild(m);
+        hits.push(m);
+        pos = found.at + found.len;
+      }
+      if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
+      t.parentNode.replaceChild(frag, t);
+    }
+    hitLabel.textContent = hits.length ? "1 / " + hits.length : "該当なし";
+    refreshToc(raw, terms);
+    if (hits.length){ cursor = 0; focusHit(0, false); }
+  }
+  function focusHit(i, scroll){
+    if (!hits.length) return;
+    for (var k = 0; k < hits.length; k++) hits[k].classList.remove("live");
+    cursor = (i + hits.length) % hits.length;
+    hits[cursor].classList.add("live");
+    hitLabel.textContent = (cursor + 1) + " / " + hits.length;
+    if (scroll !== false) hits[cursor].scrollIntoView({block:"center", behavior:"instant"});
+  }
+  function refreshToc(raw, terms){
+    var words = (raw || "").split(/[\s\u3000]+/);
+    var links = toc.querySelectorAll("li.lv-art");
+    for (var i = 0; i < links.length; i++){
+      var li = links[i];
+      var body = (li.getAttribute("data-text") || "");
+      /* すべての語を含む条だけを残す。data-text は原本の表記なので、
+         入力そのままと読み替え後の両方で見る */
+      var hit = true;
+      for (var w = 0; w < words.length && hit; w++){
+        if (!words[w]) continue;
+        if (body.indexOf(words[w]) >= 0) continue;
+        var alt = forDisplay(words[w]);
+        if (alt && body.indexOf(alt) >= 0) continue;
+        hit = false;
+      }
+      li.classList.toggle("hidden", !hit);
+    }
+    var divs = toc.querySelectorAll("li.lv-div");
+    for (var j = divs.length - 1; j >= 0; j--){
+      var d = divs[j];
+      var kids = d.querySelectorAll("li:not(.hidden)");
+      d.classList.toggle("hidden", !!raw && kids.length === 0);
+    }
+  }
+  var timer = null;
+  input.addEventListener("input", function(){
+    clearTimeout(timer);
+    var v = input.value.trim();
+    timer = setTimeout(function(){ highlight(v); }, 180);
+  });
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); focusHit(cursor + (e.shiftKey ? -1 : 1)); }
+    if (e.key === "Escape"){ input.value = ""; highlight(""); input.blur(); }
+  });
+  document.getElementById("prev").addEventListener("click", function(){ focusHit(cursor - 1); });
+  document.getElementById("next").addEventListener("click", function(){ focusHit(cursor + 1); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "/" && e.target === document.body){ e.preventDefault(); input.focus(); }
+  });
+
+  /* -------------------------------------------------- リンクのコピー・共有 */
+  doc.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("button[data-anchor]") : null;
+    if (!btn) return;
+    var anchor = btn.getAttribute("data-anchor");
+    /* 規則集の本文検索から来たときの ?q=語 は、コピーするURLに含めない */
+    var base = location.href.split("#")[0].replace(/[?&]q=[^&]*/, "").replace(/\?&/, "?").replace(/\?$/, "");
+    var url = base + "#" + anchor;
+    history.replaceState(null, "", "#" + anchor);
+    var done = function(){ say("リンクをコピーしました"); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done, function(){ legacyCopy(url, done); });
+    } else {
+      legacyCopy(url, done);
+    }
+  });
+  function legacyCopy(text, done){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); }
+    catch(err){ say("コピーできませんでした。アドレス欄からURLを控えてください"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ------------------------------------------------ 現在位置の表示と目次連動 */
+  var watched = doc.querySelectorAll(".art[id], .div-head[id]");
+  var tocLinks = {};
+  var links = toc.querySelectorAll("a[href^='#']");
+  for (var i = 0; i < links.length; i++) tocLinks[links[i].getAttribute("href").slice(1)] = links[i];
+  var currentLink = null;
+  if ("IntersectionObserver" in window){
+    var visible = [];
+    var io = new IntersectionObserver(function(entries){
+      for (var i = 0; i < entries.length; i++){
+        var id = entries[i].target.id;
+        var at = visible.indexOf(id);
+        if (entries[i].isIntersecting){ if (at < 0) visible.push(id); }
+        else if (at >= 0){ visible.splice(at, 1); }
+      }
+      if (!visible.length) return;
+      var first = null;
+      for (var k = 0; k < watched.length; k++){
+        if (visible.indexOf(watched[k].id) >= 0){ first = watched[k]; break; }
+      }
+      if (!first) return;
+      crumb.textContent = first.getAttribute("data-path") || "";
+      var link = tocLinks[first.id];
+      if (link && link !== currentLink){
+        if (currentLink) currentLink.classList.remove("current");
+        link.classList.add("current");
+        currentLink = link;
+      }
+    }, {rootMargin:"-20% 0px -70% 0px"});
+    for (var w = 0; w < watched.length; w++) io.observe(watched[w]);
+  }
+
+  /* -------------------------------------------------------- 目次の開閉（狭幅） */
+  var opener = document.getElementById("toc-open");
+  if (opener){
+    opener.addEventListener("click", function(){ toc.classList.toggle("open"); });
+    toc.addEventListener("click", function(e){
+      if (e.target.tagName === "A") toc.classList.remove("open");
+    });
+  }
+
+  /* ------------------------------------------- 選んだ語で検索する小窓 */
+  /* 本文の用語を選んで右クリックすると、その語で「全規則を検索」または
+     「このページ内を検索」を選べる小さな窓を出す。ブラウザの標準メニューは
+     ページ側から項目を足せないため、短い語（30字まで）を選んだときだけ
+     こちらの窓に差し替える。長く選んだとき（文の写しなど）は、標準の
+     メニューをそのまま出す */
+  var PICK_MAX = 30;
+  var PICK_CSS = ""
+    + ".pick-menu{position:absolute;z-index:60;min-width:11rem;padding:.25rem 0;"
+    + "background:var(--paper);border:1px solid var(--rule);border-radius:3px;"
+    + "box-shadow:0 2px 10px rgba(0,0,0,.12);font-family:var(--gothic);font-size:.82rem}"
+    + ".pick-menu .pick-word{padding:.3rem .7rem;color:var(--sub);font-size:.74rem;"
+    + "border-bottom:1px solid var(--rule);white-space:nowrap;overflow:hidden;"
+    + "text-overflow:ellipsis;max-width:16rem}"
+    + ".pick-menu button{display:block;width:100%;text-align:left;padding:.4rem .7rem;"
+    + "background:none;border:0;font:inherit;color:var(--ink);cursor:pointer}"
+    + ".pick-menu button:hover{background:var(--accent-weak);color:var(--accent)}";
+
+  var pickMenu = null;
+
+  /* 規則集の入口ページの場所。生成時に入れてあればそれを使い、
+     無ければ「r/NNN.html なら1つ上」「施行日ごとのフォルダなら2つ上」と見る */
+  function indexUrl(){
+    var given = document.body.getAttribute("data-index-url");
+    if (given) return given;
+    var parts = location.pathname.split("/");
+    parts.pop();
+    var dir = parts.pop() || "";
+    return dir === "r" ? "../index.html" : "../../index.html";
+  }
+
+  function pickedWord(){
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed) return "";
+    var node = sel.anchorNode;
+    if (!node || !doc.contains(node.nodeType === 1 ? node : node.parentNode)) return "";
+    var word = String(sel).replace(/[\s\u3000]+/g, " ").trim();
+    if (!word || word.length > PICK_MAX) return "";
+    return word;
+  }
+
+  function hidePick(){
+    if (pickMenu && pickMenu.parentNode) pickMenu.parentNode.removeChild(pickMenu);
+    pickMenu = null;
+  }
+
+  function showPick(word, x, y){
+    hidePick();
+    var style = document.getElementById("pick-style");
+    if (!style){
+      style = document.createElement("style");
+      style.id = "pick-style";
+      style.textContent = PICK_CSS;
+      document.head.appendChild(style);
+    }
+    pickMenu = document.createElement("div");
+    pickMenu.className = "pick-menu";
+    pickMenu.setAttribute("role", "menu");
+
+    var head = document.createElement("div");
+    head.className = "pick-word";
+    head.textContent = "「" + word + "」";
+    pickMenu.appendChild(head);
+
+    function item(label, run){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", function(){ hidePick(); run(); });
+      pickMenu.appendChild(b);
+    }
+    item("全規則を検索", function(){
+      location.href = indexUrl() + "?q=" + encodeURIComponent(word);
+    });
+    item("このページ内を検索", function(){
+      input.value = word;
+      highlight(word);
+      if (hits.length) focusHit(0, true);
+    });
+    item("コピー", function(){ copyText(word); });
+
+    document.body.appendChild(pickMenu);
+    var w = pickMenu.offsetWidth || 176, h = pickMenu.offsetHeight || 120;
+    var maxX = (window.pageXOffset || 0) + document.documentElement.clientWidth - w - 8;
+    var maxY = (window.pageYOffset || 0) + document.documentElement.clientHeight - h - 8;
+    pickMenu.style.left = Math.max(4, Math.min(x, maxX)) + "px";
+    pickMenu.style.top = Math.max(4, Math.min(y, maxY)) + "px";
+  }
+
+  doc.addEventListener("contextmenu", function(e){
+    hidePick();
+    var word = pickedWord();
+    if (!word) return;            /* 選んでいないか長いときは標準のメニュー */
+    e.preventDefault();
+    showPick(word, e.pageX + 2, e.pageY + 2);
+  });
+  document.addEventListener("mousedown", function(e){
+    if (pickMenu && !pickMenu.contains(e.target)) hidePick();
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") hidePick();
+  });
+  window.addEventListener("scroll", hidePick);
+
+  function copyText(text){
+    function done(){ say("コピーしました"); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ legacyCopy(text, done); });
+    } else {
+      legacyCopy(text, done);
+    }
+  }
+  function legacyCopy(text, done){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand && document.execCommand("copy")) done();
+      else say("コピーできませんでした");
+    } catch(err){ say("コピーできませんでした"); }
+    document.body.removeChild(ta);
+  }
+
+  /* ---------------------------------------- 規則集の本文検索から来たとき */
+  /* 「…/民事訴訟規則.html?q=送達#a53」の形で開かれたら、その語を色付けした上で
+     #a53 の条にある最初の該当箇所に合わせる。?q= はアドレスから外して、
+     「リンク」ボタンでコピーするURLに検索語が混ざらないようにする */
+  (function(){
+    var m = /[?&]q=([^&#]+)/.exec(location.search);
+    if (!m) return;
+    var term = "";
+    try { term = decodeURIComponent(m[1].replace(/\+/g, " ")).trim(); } catch(e){ return; }
+    if (!term) return;
+    input.value = term;
+    highlight(term);
+    var target = null;
+    if (location.hash.length > 1){
+      var id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch(e){}
+      target = document.getElementById(id);
+    }
+    var at = -1, i;
+    if (target){
+      for (i = 0; i < hits.length; i++){ if (target.contains(hits[i])){ at = i; break; } }
+      if (at < 0){
+        /* 号は段落の要素の外に並ぶので、段落の中に該当箇所が無いときは
+           同じ条の中で、その段落より後にある最初の該当箇所に合わせる */
+        var art = target.closest ? target.closest("article") : null;
+        for (i = 0; i < hits.length; i++){
+          if (!(target.compareDocumentPosition(hits[i]) & 4)) continue;   /* 後ろにあるもの */
+          if (!art || art.contains(hits[i])) at = i;
+          break;
+        }
+      }
+    }
+    if (at >= 0) focusHit(at, true);
+    else if (target) target.scrollIntoView({block:"start", behavior:"instant"});
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch(e){}
+  })();
+})();
+</script>
+<!-- ページ用スクリプト ここまで -->
+</body>
+</html>
