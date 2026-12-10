@@ -548,8 +548,10 @@ mark.live{background:var(--mark-live)}
     if (term) highlight(term);         /* 検索中なら色付けを掛け直す */
   }
   numeralBtn.addEventListener("click", function(){
+    var keep = topItem();              /* 見ていた条(下の「条へ飛んだときの位置合わせ」) */
     applyNumeral(!arabicOn);
     try { localStorage.setItem("rule-numeral", arabicOn ? "1" : "0"); } catch(e){}
+    holdItem(keep);
   });
   try {
     /* 既定の表記は原本に合わせてある。前回の切り替えが残っていればそれに従う */
@@ -558,6 +560,58 @@ mark.live{background:var(--mark-live)}
   } catch(e){}
   if (arabicOn) applyNumeral(true);      /* 本文の番号も表記をそろえる */
   else paintSwitch(false);
+
+  /* ---------------------------------------------- 条へ飛んだときの位置合わせ */
+  /* 幅が狭いと、上の帯が 2 段・3 段に折り返して高くなり、…#a63 の形で開いた条の見出しが
+     帯の下に隠れる。帯の実際の高さを測って、条が必ず帯の下に出るようにする。
+     幅が広いとき(帯が低いとき)の位置は、これまでと変わらない */
+  var topBar = document.querySelector(".top");
+  function fitBand(){
+    if (!topBar) return;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var need = Math.max(5.5 * rem, topBar.offsetHeight - 6 * rem + 12);
+    document.documentElement.style.scrollPaddingTop = Math.round(need) + "px";
+  }
+  var movedByReader = false;           /* 読む人が自分で動かした後は、合わせ直さない */
+  ["wheel", "touchstart", "keydown", "mousedown"].forEach(function(n){
+    window.addEventListener(n, function(){ movedByReader = true; }, true);
+  });
+  function alignToHash(){
+    if (movedByReader || location.hash.length < 2 || /[?&]q=/.test(location.search)) return;
+    var id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch(e){}
+    var t = document.getElementById(id);
+    if (t) t.scrollIntoView({block:"start", behavior:"instant"});
+  }
+  /* 表記の切り替えで本文を作り直すと、行の折り返しが変わって全体の高さが変わる。
+     切り替えの前に帯のすぐ下にあった条を覚えておき、後で同じ位置に戻す */
+  function topItem(){
+    if ((window.pageYOffset || 0) < 1) return null;
+    var line = topBar ? topBar.getBoundingClientRect().bottom : 0;
+    var items = doc.querySelectorAll(".art[id], .div-head[id]");
+    for (var i = 0; i < items.length; i++){
+      var r = items[i].getBoundingClientRect();
+      if (r.bottom > line + 2) return {id: items[i].id, top: r.top};
+    }
+    return null;
+  }
+  function holdItem(keep){
+    if (!keep) return;
+    var el = document.getElementById(keep.id);
+    if (el) window.scrollBy(0, el.getBoundingClientRect().top - keep.top);
+  }
+  fitBand();
+  alignToHash();
+  /* 帯の高さは、開いた後にも変わる(現在位置の表示が入ると折り返しが増える・幅を変えた)。
+     変わるたびに測り直す。開いてすぐの間だけは、条の位置も合わせ直す(回数に上限) */
+  var alignLeft = 6, alignUntil = Date.now() + 4000;
+  function refit(){
+    fitBand();
+    if (alignLeft > 0 && Date.now() < alignUntil){ alignLeft--; alignToHash(); }
+  }
+  window.addEventListener("load", refit);
+  window.addEventListener("resize", fitBand);
+  if ("ResizeObserver" in window && topBar) new ResizeObserver(refit).observe(topBar);
 
   /* -------------------------------------------------------------- 検索処理 */
   /* 検索の対象にしないもの。リンクの中の条文（「法第百十一条」など）は
