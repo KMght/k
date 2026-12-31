@@ -1,5 +1,5 @@
-/* 条文検索（法令・最高裁判所規則 一体型） law.css 1.0.1　sympos㈱
-   見た目は【非公式】最高裁判所規則集の規則ページに合わせている。 */
+/* 法令集 law.css 1.0.3　sympos㈱
+   見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
 --ink:#16181d;
@@ -10,8 +10,8 @@
 --accent-weak:#e7eff7;
 --mark:#ffe08a;
 --top:6rem;
---gothic:"IPAexGothic","IPAexゴシック","IPAGothic","Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif;
---mincho:"IPAexMincho","IPAex明朝","IPAMincho","Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;
+--gothic:"Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif;
+--mincho:"Yu Mincho","YuMincho","Hiragino Mincho ProN","Noto Serif JP","MS Mincho",serif;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -58,25 +58,28 @@ padding:0 .4rem;line-height:1.5;white-space:nowrap;text-decoration:none}
 .msg.error{color:#b3261e}
 .bar{height:2px;background:var(--accent);width:0;transition:width .15s}
 /* ------------------------------------------------- 候補・履歴・六法・規則集 */
-.tray{border-top:1px solid var(--rule);background:var(--paper);padding:.6rem 1.2rem .8rem;
+.tray{border-top:1px solid var(--rule);background:var(--paper);padding:.7rem 1.2rem .9rem;
 max-height:min(60vh,30rem);overflow:auto;font-size:.85rem}
-.tray-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
-.tray-head strong{font-size:.9rem}
+.tray-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem;
+border-bottom:2px solid var(--ink);padding-bottom:.4rem}
+.tray-head strong{font-size:1rem}
 .tray-head .sp{margin-left:auto}
-.tray input[type=search],.home input[type=search]{font:inherit;font-size:.85rem;border:1px solid var(--rule);border-radius:2px;
-padding:.25rem .5rem;width:16rem;max-width:100%}
-.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.3rem .5rem}
-.pick{display:flex;gap:.25rem;align-items:stretch;min-width:0}
-.pick .open{flex:1;min-width:0;text-align:left;background:var(--paper);border:1px solid var(--rule);border-radius:2px;
-padding:.3rem .55rem;font-size:.83rem;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
-.pick .open:hover{border-color:var(--accent);background:var(--accent-weak);color:var(--accent)}
-.pick .sub{display:block;color:var(--sub);font-size:.72rem}
-.pick .mini{background:var(--paper);border:1px solid var(--rule);border-radius:2px;font-size:.72rem;
-padding:0 .45rem;color:var(--sub)}
-.pick .mini:hover{border-color:var(--accent);color:var(--accent)}
-.tray .note,.home .note{font-size:.78rem;color:var(--sub);margin:.4rem 0 0;line-height:1.7}
+.tray-head .note{margin:0}
+.tray input[type=search]{font:inherit;font-size:.85rem;border:1px solid var(--rule);border-radius:2px;
+padding:.3rem .6rem;width:16rem;max-width:100%}
+.tray .note{font-size:.76rem;color:var(--sub);margin:.5rem 0 0;line-height:1.7}
 .tabs{display:flex;gap:.25rem}
 .heard{margin-top:.5rem;font-weight:700;color:var(--accent);min-height:1.5em}
+/* 一覧（規則集のトップの一覧と同じ見た目。名前を押すと開く） */
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));column-gap:1.6rem;font-family:var(--gothic)}
+.pick{display:flex;align-items:flex-start;gap:.4rem;min-width:0;padding:.55rem 0;border-bottom:1px solid var(--rule)}
+.pick .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-size:1rem;line-height:1.5;
+color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.pick .open:hover{text-decoration:underline}
+.pick .sub{display:inline-block;width:100%;font-size:.74rem;font-weight:400;color:var(--sub);margin-top:.12rem}
+.pick .mini{background:none;border:1px solid var(--rule);border-radius:2px;font-size:.7rem;
+padding:.02rem .4rem;color:var(--sub);margin-top:.2rem}
+.pick .mini:hover{border-color:var(--accent);color:var(--accent)}
 /* ------------------------------------------------------------------ 骨格 */
 .wrap{display:grid;grid-template-columns:19rem minmax(0,1fr);align-items:start}
 .wrap.single{grid-template-columns:minmax(0,1fr)}
@@ -99,7 +102,7 @@ font-family:var(--gothic);font-size:.83rem;line-height:1.65;
 .find input{font:inherit;font-size:.8rem;border:1px solid var(--rule);border-radius:2px;padding:.2rem .4rem;width:100%}
 .find .n{font-size:.75rem;color:var(--sub);margin-right:auto}
 .find .btn{font-size:.72rem;padding:.1rem .45rem}
-.doc{padding:2.2rem 2rem 8rem;max-width:46em}
+.doc{padding:2.2rem 2rem 8rem;max-width:44em}
 .doc-head{border-bottom:2px solid var(--ink);padding-bottom:.8rem;margin-bottom:2rem}
 .doc-head h1{font-size:1.5rem;margin:0 0 .3rem;letter-spacing:.04em}
 .doc-head .meta{font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
@@ -138,7 +141,7 @@ white-space:nowrap;display:block;text-align:left}
 .pg+.pg{margin-top:.55rem}
 .pg.hl{background:var(--mark);box-shadow:0 0 0 .25rem var(--mark);border-radius:1px}
 .para{margin:.35rem 0;text-indent:0}
-.pno{font-family:var(--gothic);color:var(--sub);font-size:.9em;margin-right:.5em;font-variant-numeric:tabular-nums}
+.pno{font-family:var(--gothic);color:var(--sub);font-size:.9em;font-variant-numeric:tabular-nums}
 ol.items{list-style:none;margin:.35rem 0 .35rem 1.1em;padding:0}
 ol.items>li{display:grid;grid-template-columns:minmax(2.4em,max-content) minmax(0,1fr);margin:.2rem 0}
 ol.items .mk{font-family:var(--gothic);font-size:.9em;color:var(--sub);margin-right:.4em}
@@ -176,12 +179,35 @@ details.lazy .art{content-visibility:visible}
 margin-top:4rem;padding-top:1.2rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center}
 .doc-foot .note{color:var(--sub);font-size:.8rem}
 .doc-foot .note a{color:var(--accent)}
-/* ------------------------------------------------------------ トップ画面 */
-.home{font-family:var(--gothic);font-size:.9rem;line-height:1.8}
-.home h2{font-size:1rem;margin:2rem 0 .6rem;border-bottom:1px solid var(--rule);padding-bottom:.3rem}
-.home .lead{margin:0 0 1rem}
-.home .ex{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0 1rem}
-.home ul.plain{margin:.3rem 0;padding-left:1.2rem}
+/* ------------------------------------------ トップ画面（規則集のトップと同じ見た目） */
+.wrap.single .doc{max-width:52em}
+.lead{font-family:var(--gothic);font-size:.85rem;color:var(--sub);margin:0 0 1.2rem;line-height:1.8}
+.lead a{color:var(--accent)}
+.catnav{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1.4rem;font-family:var(--gothic)}
+.catnav button{display:inline-flex;align-items:baseline;gap:.35rem;background:var(--paper);
+color:var(--ink);border:1px solid var(--rule);border-radius:2px;padding:.3rem .7rem;font-size:.82rem}
+.catnav button:hover{border-color:var(--accent);color:var(--accent)}
+.catnav span{font-size:.72rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.filter{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .8rem;font-family:var(--gothic);margin:0 0 .8rem}
+.filter input{font:inherit;font-size:.85rem;padding:.35rem .6rem;width:16rem;max-width:100%;
+border:1px solid var(--rule);border-radius:2px}
+.filter .btn{padding:.36rem .7rem}
+.hint{font-family:var(--gothic);font-size:.72rem;color:var(--sub)}
+.ex{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:0 0 2rem}
+.cat{margin:0 0 2.6rem}
+.cat h2{font-family:var(--gothic);font-size:1.1rem;margin:0 0 .2rem;
+border-bottom:2px solid var(--ink);padding-bottom:.35rem}
+.cat h2 .count{float:right;font-size:.75rem;font-weight:400;color:var(--sub)}
+.cat .note{font-family:var(--gothic);font-size:.76rem;color:var(--sub);margin:.4rem 0 .4rem}
+.cat .note .btn{font-size:.7rem;padding:.06rem .5rem}
+.cat ul.plain{font-family:var(--gothic);font-size:.85rem;line-height:1.8;margin:.6rem 0 0;padding-left:1.2rem}
+.notes{margin:2.5rem 0 0;padding:.8rem 1rem;background:var(--chrome);
+border-left:3px solid var(--accent);font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
+.notes p{margin:0 0 .3rem;font-weight:700;color:var(--ink)}
+.notes ul{margin:0;padding-left:1.2rem}
+.notes a{color:var(--accent)}
+.foot{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--rule);
+font-family:var(--gothic);font-size:.75rem;color:var(--sub)}
 /* ---------------------------------------------------------- メニューなど */
 .menu{position:fixed;z-index:70;background:var(--paper);border:1px solid var(--rule);border-radius:3px;
 box-shadow:0 4px 16px rgba(0,0,0,.18);padding:.25rem;display:flex;flex-direction:column;min-width:14rem}

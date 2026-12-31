@@ -6,15 +6,15 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://laws.e-gov.go.jp; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<title>【非公式】条文検索（法令・最高裁判所規則）</title>
-<link rel="stylesheet" href="law.css?v=1.0.1">
+<title>【非公式】法令集</title>
+<link rel="stylesheet" href="law.css?v=1.0.3">
 </head>
 <body>
 <header class="top" id="top">
   <div class="top-inner">
     <button type="button" class="btn toc-open" id="toc-open" hidden>目次</button>
-    <h1 class="law-title" id="law-title">【非公式】条文検索</h1>
-    <span class="law-number" id="law-number">法令・最高裁判所規則</span>
+    <h1 class="law-title" id="law-title">【非公式】法令集</h1>
+    <span class="law-number" id="law-number">e-Gov法令検索の法令を表示</span>
     <div class="top-tools">
       <form class="search-box" id="jump" role="search">
         <input type="search" id="q" maxlength="300" autocomplete="off"
@@ -30,7 +30,7 @@
     </div>
   </div>
   <div class="crumb crumb-row">
-    <a class="home-link" href="index.html" id="home-link" title="条文検索のトップに戻ります">条文検索トップ</a>
+    <a class="home-link" href="index.html" id="home-link" title="法令集のトップに戻ります">← 法令集トップ</a>
     <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）を開きます">規則集トップ</a>
     <a class="unofficial-badge" href="#" id="badge" title="国・裁判所の公式ページではありません。正確な内容は e-Gov法令検索で確認してください。">非公式</a>
     <span id="crumb"></span>
@@ -52,28 +52,35 @@
   </nav>
   <main class="doc" id="main">
     <section class="home" id="home">
-      <p class="lead">法令名（略称でも可）と条番号を入れて、条文を開きます。最高裁判所規則は、同じ検索窓から規則集のページを開きます。</p>
-      <div class="ex" id="examples"></div>
-      <aside class="unofficial" aria-label="このページについての注意">
-        <p><strong>【非公式】</strong>このページは、sympos㈱が、<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の画面です。国が作成・確認したものではありません。</p>
-        <p>条文の本文は、開くたびに e-Gov から読み込みます。このサイトは、法令の本文を保存していません。<strong>正確な内容は、必ず e-Gov法令検索で確認してください。</strong>各条の「e-Gov」から、同じ条を e-Gov で開けます。</p>
-        <p>検索窓には、法令名と条番号だけを入れてください。依頼者名や事件の事情は入れないでください。</p>
-      </aside>
-      <h2>履歴</h2>
+      <p class="lead" id="lead">法令名（略称でも可）と条番号を検索窓に入れて、条文を開きます。下の一覧の法律名を選ぶと、その法律が開き、条ごとにリンクを張れます。<br>
+（注）このサイトは、sympos㈱が、<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の資料です。<br>
+　　　国が作成・確認したものではありません。<br>
+　　　条文の本文は、開くたびに e-Gov から読み込みます。条文の正確な内容は、各条の「e-Gov」から e-Gov法令検索でご確認ください。<br>
+　　　表示するのは、日付を指定しないときに e-Gov が返す版（通常は現行の版）です。過去の版・未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。<br>
+　　　検索窓には、法令名と条番号だけを入れてください。依頼者名や事件の事情は入れないでください。</p>
+      <nav class="catnav" id="catnav" aria-label="分野"></nav>
+      <div class="filter">
+        <input type="search" id="hf" placeholder="法律名・略称でしぼり込む" aria-label="法律名・略称でしぼり込む">
+        <button type="button" class="btn" id="h-reset">頻度をリセット</button>
+        <span class="hint">主要100法令です。この端末でよく検索する法律を、分野の中で上に表示します。一覧にない法令は、上の検索窓に法令名を入れてください</span>
+      </div>
+      <div class="ex" id="examples"><span class="hint">入れ方の例</span></div>
       <div id="home-recent"></div>
-      <h2>六法（主要100法令）</h2>
       <div id="home-quick"></div>
-      <h2>使い方</h2>
-      <ul class="plain">
-        <li>「借地借家法38条」「民法423条の2」「民訴255」「民訴規則2条2項」のように入れます。法令名だけなら、その法令の先頭を開きます。</li>
-        <li>法令を開いているときは、法令名を省いて「38条2項」「2項」と入れられます。</li>
-        <li>各条の「引用」は「借地借家法３８条」の形で、「本文」は条の本文を、「リンク」はこの画面の条へのリンクをコピーします。項や号の上で右クリック（又は項番号をクリック）すると、その項の引用・本文・リンクをコピーできます。</li>
-        <li>Ctrl+Shift+C で今読んでいる条の本文を、Ctrl+Shift+L でリンクをコピーします（ブラウザーによっては使えません）。「/」で検索窓に移ります。</li>
-        <li>下線の付いた「第３０条」「前項」などを押すと、参照先へ移動します。ブラウザーの「戻る」で戻れます。</li>
-        <li>「123」は漢数字を算用数字に、「かっこ内省略」は括弧書きを「（...）」に置き換えます。読みやすくするための表示で、原文の表記ではありません。括弧書きには例外や適用範囲が含まれます。引用の前に、必ず全文を確認してください。</li>
-        <li>表示するのは、e-Gov の法令APIが日付を指定しないときに返す版（通常は現行の版）です。過去の版・未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。</li>
-        <li>履歴、六法の検索回数、表示の設定は、この端末のブラウザーにだけ保存します。解析用のサービスや広告は使っていません。</li>
-      </ul>
+      <section class="cat" id="howto">
+        <h2>使い方</h2>
+        <ul class="plain">
+          <li>「借地借家法38条」「民法423条の2」「民訴255」「民訴規則2条2項」のように入れます。法令名だけなら、その法令の先頭を開きます。最高裁判所規則は、同じ検索窓から規則集のページを開きます。</li>
+          <li>法令を開いているときは、法令名を省いて「38条2項」「2項」と入れられます。</li>
+          <li>各条の「引用」は「借地借家法３８条」の形で、「本文」は条の本文を、「リンク」はこの画面の条へのリンクをコピーします。項や号の上で右クリック（又は項番号をクリック）すると、その項の引用・本文・リンクをコピーできます。</li>
+          <li>Ctrl+Shift+C で今読んでいる条の本文を、Ctrl+Shift+L でリンクをコピーします（ブラウザーによっては使えません）。「/」で検索窓に移ります。</li>
+          <li>下線の付いた「第３０条」「前項」などを押すと、参照先へ移動します。ブラウザーの「戻る」で戻れます。</li>
+          <li>「123」は漢数字を算用数字に、「かっこ内省略」は括弧書きを「（...）」に置き換えます。読みやすくするための表示で、原文の表記ではありません。括弧書きには例外や適用範囲が含まれます。引用の前に、必ず全文を確認してください。</li>
+          <li>項番号のない法令（日本国憲法、刑事訴訟法など）では、第2項以下に、ほかの法令と同じ形の項番号（２、３…）を付けて表示します。原文にはない、便宜の番号です（e-Gov の画面では、丸数字の②、③…です）。</li>
+        </ul>
+      </section>
+      <aside class="notes" id="about"><p>このサイトについて</p><ul><li class="op">sympos㈱が作成・公開している非公式の資料です。国その他の公的機関とは関係がありません。</li><li class="contact">誤りのご指摘・ご連絡は、<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（このサイトの連絡用の掲示板）</a>へお願いします。書き込むには GitHub のアカウントが必要で、書き込んだ内容は公開されます。</li><li>出典：<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>の法令データ・法令APIを、sympos㈱が加工して表示しています。内容の正確性・完全性・最新性は保証しません。</li><li>このサイトは、法令の本文を保存していません。履歴、検索の回数、表示の設定は、この端末のブラウザーにだけ保存します。解析用のサービスや広告は使っていません。</li></ul></aside>
+      <div class="foot">法令集 1.0.3</div>
     </section>
     <section id="view" hidden>
       <div class="doc-head">
@@ -81,27 +88,27 @@
         <div class="meta" id="h-meta"></div>
       </div>
       <aside class="unofficial" id="unofficial" aria-label="このページについての注意">
-        <p><strong>【非公式】</strong>このページは、sympos㈱が、e-Gov法令検索（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の画面です。国が作成・確認したものではありません。</p>
-        <p>表示しているのは、開いた時点で e-Gov の法令APIが返した版です。過去の版・未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。<strong>正確な内容は、必ず <a id="egov-top" href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a> で確認してください。</strong></p>
-        <p>「123」「かっこ内省略」は、読みやすくするための表示で、原文の表記ではありません。</p>
+        <p><strong>【非公式】</strong>このページは、sympos㈱が、e-Gov法令検索（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の資料です。国が作成・確認したものではありません。</p>
+        <p>表示しているのは、開いた時点で e-Gov の法令APIが返した版です。過去の版・未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。<strong>正確な内容は、必ず <a id="egov-top" href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a> で確認してください。</strong>各条の「e-Gov」から、同じ条を開けます。</p>
+        <p>画面上部の「123」「かっこ内省略」は、読みやすくするための表示で、原文の表記ではありません。項番号のない法令（日本国憲法など）の第2項以下の項番号は、原文にはない便宜の番号です。</p>
       </aside>
       <div class="page-warning" id="warn" hidden></div>
       <div class="preview" id="preview" hidden></div>
       <div id="doc"></div>
       <p class="loading" id="loading" hidden>読み込み中…</p>
+      <div class="doc-foot">
+        <a class="home-link" href="index.html" id="home-link2">← 法令集トップに戻る</a>
+        <span class="note">非公式の資料です。正確な内容は<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>で確認してください。出典：e-Gov法令検索の法令データを sympos㈱が加工して表示。作成：sympos㈱　／　誤りのご連絡は<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（連絡用の掲示板）</a>へ。</span>
+      </div>
     </section>
-    <div class="doc-foot">
-      <a class="home-link" href="../index.html">← 規則集トップ</a>
-      <span class="note">非公式の画面です。出典：<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>の法令データ・法令APIを、sympos㈱が加工して表示しています。作成：sympos㈱（条文検索 1.0.1）　／　誤りのご連絡は<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（連絡用の掲示板）</a>へ。</span>
-    </div>
   </main>
 </div>
 <div class="menu" id="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="egov.js?v=1.0.1"></script>
-<script src="quick-data.js?v=1.0.1"></script>
-<script src="rules-snapshot.js?v=1.0.1"></script>
-<script src="law-render.js?v=1.0.1"></script>
-<script src="law.js?v=1.0.1"></script>
+<script src="egov.js?v=1.0.3"></script>
+<script src="quick-data.js?v=1.0.3"></script>
+<script src="rules-snapshot.js?v=1.0.3"></script>
+<script src="law-render.js?v=1.0.3"></script>
+<script src="law.js?v=1.0.3"></script>
 </body>
 </html>

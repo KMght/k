@@ -1,4 +1,4 @@
-/* 条文検索（法令・最高裁判所規則 一体型） law.js 1.0.1　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.3　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -161,79 +161,109 @@
     if (same) return;
     trayMode = mode; tray.hidden = false;
     $(TRAYS[mode]).setAttribute("aria-expanded", "true");
-    ({ recent: drawRecent, quick: drawQuick, rules: drawRules, voice: drawVoice })[mode](tray, true);
+    ({ recent: drawRecent, quick: drawQuick, rules: drawRules, voice: drawVoice })[mode](tray);
   }
   function refreshHome() {
-    if ($("home").hidden) return;
-    drawRecent($("home-recent"), false);
-    if (!$("home-quick").firstChild) drawQuick($("home-quick"), false);
+    if (!$("home").hidden) drawHome();
   }
-  function drawRecent(host, inTray) {
-    host.replaceChildren();
-    var recent = store.get("recent", []);
-    if (!Array.isArray(recent)) recent = [];
-    recent = recent.filter(function (x) { return typeof x === "string"; }).slice(0, 30);
-    var h = el(host, "div", "tray-head");
-    if (inTray) el(h, "strong", null, "履歴");
-    el(h, "span", "sp");
-    if (recent.length) twice(btn(h, "btn", "履歴を消去"), function () { store.del("recent"); drawRecent(host, inTray); refreshHome(); });
-    if (inTray) btn(h, "btn", "閉じる", closeTray);
-    if (!recent.length) { el(host, "p", "note", "まだ履歴はありません。検索すると、直近の30件がこの端末に残ります。"); return; }
-    var list = el(host, "div", "picks");
-    recent.forEach(function (label) {
-      var row = el(list, "div", "pick");
-      btn(row, "open", label, function () { input.value = label; search(label); }, label + " を検索");
-      btn(row, "mini", "×", function () {
-        store.set("recent", store.get("recent", []).filter(function (x) { return x !== label; }));
-        drawRecent(host, inTray); if (inTray) refreshHome();
-      }, label + " を履歴から削除");
+  var CATS = [["民事", "民法、民事訴訟、執行・保全、倒産、労働、消費者、登記など、民事の実務でよく使う法律です。"],
+    ["刑事", "刑法、刑事訴訟、少年、交通など、刑事の実務でよく使う法律です。"],
+    ["その他", "憲法、行政、知的財産、経済、税など、そのほかの主要な法律です。"]];
+  function getUsage() { var u = store.get("usage", {}); return u && typeof u === "object" ? u : {}; }
+  function getRecent() {
+    var r = store.get("recent", []);
+    return (Array.isArray(r) ? r : []).filter(function (x) { return typeof x === "string"; }).slice(0, 30);
+  }
+  // 一覧の1行（法律名を押すと、すぐ開く）
+  function lawRow(list, row, usage) {
+    var b = btn(el(list, "div", "pick"), "open", row.label, function () { input.value = row.label; search(row.label); }, row.label + "を開く");
+    var sub = row.aliases.slice(0, 2).join("・");
+    if (usage[row.label] > 0) sub += (sub ? "　／　" : "") + usage[row.label] + "回";
+    if (sub) el(b, "span", "sub", sub);
+  }
+  function recentRow(list, label, redraw) {
+    var row = el(list, "div", "pick");
+    btn(row, "open", label, function () { input.value = label; search(label); }, label + " を検索");
+    btn(row, "mini", "×", function () {
+      store.set("recent", getRecent().filter(function (x) { return x !== label; }));
+      redraw();
+    }, label + " を履歴から削除");
+  }
+  // トップ（規則集のトップと同じ並べ方：分野のボタン → しぼり込み → 分野ごとの一覧）
+  function drawHome() {
+    var usage = getUsage(), k = $("hf").value, nav = $("catnav"), host = $("home-quick"), rh = $("home-recent");
+    var recent = getRecent(), total = 0, rs, h, note, rl;
+    nav.replaceChildren(); host.replaceChildren(); rh.replaceChildren();
+    function chip(name, n, sec) {
+      var b = btn(nav, null, name, function () { sec.scrollIntoView({ block: "start" }); }, name + "の一覧へ");
+      el(b, "span", null, String(n));
+    }
+    CATS.forEach(function (c, cat) {
+      var rows = Quick.order(usage, cat, k), sec = el(host, "section", "cat"), h2 = el(sec, "h2", null, c[0]);
+      el(h2, "span", "count", rows.length + "件");
+      el(sec, "p", "note", c[1]);
+      var list = el(sec, "div", "picks");
+      rows.forEach(function (row) { lawRow(list, row, usage); });
+      sec.hidden = !rows.length; total += rows.length;
+      chip(c[0], rows.length, sec);
     });
+    if (!total) el(host, "p", "hint", "条件に合う法律は、主要100法令の中にありません。上の検索窓に法令名を入れてください。");
+    if (!recent.length) return;
+    rs = el(rh, "section", "cat"); h = el(rs, "h2", null, "履歴");
+    el(h, "span", "count", recent.length + "件");
+    note = el(rs, "p", "note", "直近の検索です（最大30件。この端末のブラウザーにだけ残ります）。　");
+    twice(btn(note, "btn", "履歴を消去"), function () { store.del("recent"); drawHome(); });
+    rl = el(rs, "div", "picks");
+    recent.forEach(function (label) { recentRow(rl, label, drawHome); });
+    chip("履歴", recent.length, rs);
   }
-  function drawQuick(host, inTray) {
+  function drawRecent(host) {
+    host.replaceChildren();
+    var recent = getRecent(), h = el(host, "div", "tray-head"), list;
+    el(h, "strong", null, "履歴"); el(h, "span", "sp");
+    if (recent.length) twice(btn(h, "btn", "履歴を消去"), function () { store.del("recent"); drawRecent(host); refreshHome(); });
+    btn(h, "btn", "閉じる", closeTray);
+    if (!recent.length) { el(host, "p", "note", "まだ履歴はありません。検索すると、直近の30件がこの端末に残ります。"); return; }
+    list = el(host, "div", "picks");
+    recent.forEach(function (label) { recentRow(list, label, function () { drawRecent(host); refreshHome(); }); });
+  }
+  function drawQuick(host) {
     host.replaceChildren();
     var cat = -1, tabs = [], h = el(host, "div", "tray-head");
-    if (inTray) el(h, "strong", null, "六法");
+    el(h, "strong", null, "六法");
     var filter = el(h, "input");
-    filter.type = "search"; filter.placeholder = "法律名・略称で絞り込み（例　民執）";
-    filter.setAttribute("aria-label", "法律名・略称で絞り込み");
+    filter.type = "search"; filter.placeholder = "法律名・略称でしぼり込む";
+    filter.setAttribute("aria-label", "法律名・略称でしぼり込む");
     var tb = el(h, "div", "tabs");
     ["すべて", "民事", "刑事", "その他"].forEach(function (t, i) { tabs.push(btn(tb, "btn", t, function () { cat = i - 1; draw(); })); });
     el(h, "span", "sp");
-    twice(btn(h, "btn", "頻度をリセット"), function () { store.del("usage"); draw(); });
-    if (inTray) btn(h, "btn", "閉じる", closeTray);
+    twice(btn(h, "btn", "頻度をリセット"), function () { store.del("usage"); draw(); refreshHome(); });
+    btn(h, "btn", "閉じる", closeTray);
     var list = el(host, "div", "picks");
     el(host, "p", "note", "法律名を押すと、その法律を開きます。条を指定するときは、開いた後に、検索窓に「709条」のように入れてください。この端末でよく検索する法律を上に表示します。");
     function draw() {
       list.replaceChildren();
       tabs.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i - 1 === cat)); });
-      var usage = store.get("usage", {});
-      if (!usage || typeof usage !== "object") usage = {};
-      var rows = Quick.order(usage, cat, filter.value);
+      var usage = getUsage(), rows = Quick.order(usage, cat, filter.value);
       if (!rows.length) el(list, "p", "note", "条件に合う法律はありません。");
-      rows.forEach(function (row) {
-        var e = el(list, "div", "pick");
-        var b = btn(e, "open", row.label, function () { input.value = row.label; search(row.label); }, row.label + "を開く");
-        var sub = row.aliases.slice(0, 2).join("・");
-        if (usage[row.label] > 0) sub += (sub ? "　" : "") + usage[row.label] + "回";
-        if (sub) el(b, "span", "sub", sub);
-      });
+      rows.forEach(function (row) { lawRow(list, row, usage); });
     }
     filter.addEventListener("input", draw);
     filter.addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); var b = list.querySelector("button.open"); if (b) b.click(); }
     });
     draw();
-    if (inTray) filter.focus();
+    filter.focus();
   }
   function drawRules(host) {
     var h = el(host, "div", "tray-head");
     el(h, "strong", null, "規則集");
     var filter = el(h, "input");
-    filter.type = "search"; filter.placeholder = "規則名・略称で絞り込み（例　民執）";
-    filter.setAttribute("aria-label", "規則名・略称で絞り込み");
+    filter.type = "search"; filter.placeholder = "規則名・略称でしぼり込む";
+    filter.setAttribute("aria-label", "規則名・略称でしぼり込む");
     var sum = el(h, "span", "note");
     el(h, "span", "sp");
-    var all = el(h, "a", "home-link", "規則集で本文を横断検索");
+    var all = el(h, "a", "home-link", "規則集トップ（本文の検索）");
     all.href = "../index.html";
     btn(h, "btn", "閉じる", closeTray);
     var list = el(host, "div", "picks");
@@ -430,7 +460,7 @@
     // 「3条の2 2項」のように空白で区切った項・号は、「第」を補って枝番と読み違えないようにする
     raw = raw.replace(/([0-9０-９〇一二三四五六七八九十百千])[\s　]+(?=[0-9０-９〇一二三四五六七八九十百千]+[項号])/g, "$1第");
     // 法令を開いているときは「2項」だけでも、今の条の項として読む
-    base = me && ((me.hl && me.hl.a) || me.arts[me.curIdx]);
+    base = me && (currentArt(me) || (me.hl && me.hl.a));
     if (base && base.art && /^(第)?[一二三四五六七八九十百０-９0-9]+項$/.test(raw)) raw = JSA.artLabelFW(base.art) + "第" + raw.replace(/^第/, "");
     parsed = JSA.parseInput(raw);
     if (!parsed || (!parsed.lawName && !me)) { say("法令名・規則名と条番号を入力してください。", true); return; }
@@ -487,14 +517,14 @@
     closeTray(); resetDoc();
     $("view").hidden = true; $("home").hidden = false; $("toc").hidden = true; $("toc-open").hidden = true;
     $("wrap").classList.add("single");
-    $("law-title").textContent = "【非公式】条文検索"; $("law-number").textContent = "法令・最高裁判所規則";
-    document.title = "【非公式】条文検索（法令・最高裁判所規則）";
+    $("law-title").textContent = "【非公式】法令集"; $("law-number").textContent = "e-Gov法令検索の法令を表示";
+    document.title = "【非公式】法令集"; $("home-link").hidden = true;
     input.placeholder = "例　民法709条、民訴規則53条";
     say(""); setBar(0); refreshHome(); scrollTo(0, 0);
   }
   function showView() {
     $("home").hidden = true; $("view").hidden = false; $("toc").hidden = false; $("toc-open").hidden = false;
-    $("wrap").classList.remove("single");
+    $("wrap").classList.remove("single"); $("home-link").hidden = false;
     input.placeholder = "例　709条、2項、民訴規則53条";
   }
   function resetDoc() {
@@ -529,7 +559,7 @@
     var i = me.info, name = i ? i.title : "読み込み中…", meta = "";
     if (i) meta = [i.num && i.title.indexOf(i.num) < 0 ? i.num : "", i.enf ? wareki(i.enf) + "施行" + (i.status === "CurrentEnforced" ? "（現行）" : "") : ""].filter(Boolean).join("　／　");
     $("law-title").textContent = name; $("h-title").textContent = name; $("law-number").textContent = meta;
-    document.title = "【非公式】" + (i ? i.title : "条文検索");
+    document.title = "【非公式】" + (i ? i.title : "法令集");
     var hm = $("h-meta");
     hm.replaceChildren();
     if (i) {
@@ -894,6 +924,19 @@
     t = $("toc"); r = a.toc.getBoundingClientRect(); tr = t.getBoundingClientRect();
     if (tr.height && (r.top < tr.top + 40 || r.bottom > tr.bottom - 10)) t.scrollTop += r.top - tr.top - tr.height / 3;
   }
+  // 今読んでいる条（位置から求める。キーでのコピーと「2項」だけの検索で使う）
+  function currentArt(me) {
+    var top = $("top").getBoundingClientRect().bottom + 8, lo = 0, hi = me.arts.length - 1, ans = null, mid, a, r;
+    // 移動してきた先の条が画面に見えている間は、その条（法令の末尾の条は、画面のいちばん上まで上がらないため）
+    a = me.hl && me.hl.a;
+    if (a && a.el) { r = a.el.getBoundingClientRect(); if (r.bottom > top && r.top < innerHeight - 40) return a; }
+    while (lo <= hi) {
+      mid = (lo + hi) >> 1; a = me.arts[mid];
+      if (!a.el) { hi = mid - 1; continue; }
+      if (a.el.getBoundingClientRect().bottom > top) { ans = a; hi = mid - 1; } else lo = mid + 1;
+    }
+    return ans;
+  }
   var findHits = [], findTimer = 0;
   function runFind() {
     var me = cur, terms = $("find").value.trim().split(/[\s　]+/).filter(Boolean), n = $("find-n"), hl, count = 0;
@@ -972,14 +1015,21 @@
   $("find").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(findTimer); runFind(); findStep(e.shiftKey ? -1 : 1); } });
   $("find-prev").addEventListener("click", function () { findStep(-1); });
   $("find-next").addEventListener("click", function () { findStep(1); });
-  $("home-link").addEventListener("click", function (e) {
+  function goHome(e) {
     e.preventDefault();
     if (location.hash) { try { history.pushState(null, "", location.href.split("#")[0]); } catch (x) { location.hash = ""; return; } }
     route();
+  }
+  $("home-link").addEventListener("click", goHome);
+  $("home-link2").addEventListener("click", goHome);
+  $("hf").addEventListener("input", drawHome);
+  $("hf").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); var b = $("home-quick").querySelector("button.open"); if (b) b.click(); }
   });
+  twice($("h-reset"), function () { store.del("usage"); drawHome(); });
   $("badge").addEventListener("click", function (e) {
     e.preventDefault();
-    var n = $("view").hidden ? $("home").querySelector(".unofficial") : $("unofficial");
+    var n = $("view").hidden ? $("lead") : $("unofficial");
     if (n) n.scrollIntoView({ block: "start" });
   });
   addEventListener("keydown", function (e) {
@@ -989,7 +1039,7 @@
       else $("toc").classList.remove("open");
     } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && /^[cl]$/i.test(e.key)) {
       // 今読んでいる条の本文（C）・リンク（L）をコピーする。ブラウザーによっては、ブラウザー自身の機能が先に動く
-      var a = cur && (cur.arts[cur.curIdx] || (cur.hl && cur.hl.a));
+      var a = cur && (currentArt(cur) || (cur.hl && cur.hl.a));
       if (!a) return;
       e.preventDefault(); act(a, /c/i.test(e.key) ? "text" : "link");
     } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) {

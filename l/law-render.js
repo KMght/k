@@ -1,4 +1,4 @@
-/* 条文検索 law-render.js 1.0.1　sympos㈱
+/* 法令集 law-render.js 1.0.3　sympos㈱
  * e-Gov 法令API（Version 2）の法令本文（JSON。{tag,attr,children} の木）を、画面の部品にする。
  * ・受け取ったデータは、文字として置くだけにする（innerHTML は使わない）。
  * ・法令のデータは保存しない。版を選ぶ処理も持たない（日付を指定しないで受け取った版だけを扱う）。
@@ -143,8 +143,16 @@ var JLR = (function () {
     var row = el(g, "p", "para");
     if (opt.id) row.id = opt.id;
     if (opt.head) row.append(opt.head);
-    var num = plain(child(p, "ParagraphNum") || "");
-    if (num) { var pno = el(row, "span", "pno", num); pno.title = "この項の引用・本文・リンクをコピー"; }
+    var num = plain(child(p, "ParagraphNum") || ""), pno;
+    // 項番号のない法令（日本国憲法、刑事訴訟法など）。データには番号がなく、OldNum の印だけがある。
+    // 第2項以下に、ほかの法令と同じ形の項番号（２、３…）を付ける（原文にはない便宜の番号。e-Gov の画面は丸数字）
+    var old = !num && opt.n > 1 && p.attr && p.attr.OldNum === "true";
+    if (old) num = fw(opt.n);
+    if (num) {
+      pno = el(row, "span", old ? "pno old" : "pno", num);
+      pno.title = (old ? "原文に項番号のない法令です。便宜の番号を付けています（e-Gov の画面では丸数字です）。" : "") + "押すと、この項の引用・本文・リンクをコピーできます";
+      row.append("　");   // 項番号の後ろは全角の空白1つ（「２　」の形にそろえる）
+    }
     var ps = child(p, "ParagraphSentence");
     if (ps) sentence(el(row, "span", "body-text"), ps, c2);
     rest(g, p, c2, opt.id || "", ["ParagraphCaption", "ParagraphNum", "ParagraphSentence"], true);
@@ -248,7 +256,7 @@ var JLR = (function () {
       return;
     }
     switch (n.tag) {
-      case "Paragraph": paragraph(host, n, ctx, { n: 0 }); break;
+      case "Paragraph": paragraph(host, n, ctx, { n: parseInt(n.attr && n.attr.Num, 10) || 0 }); break;
       case "Article":
         d = el(host, "article", "art");
         article(d, { node: n, id: "", key: "", art: null, title: plain(child(n, "ArticleTitle") || "") }, Object.assign({}, ctx, { tools: null, alias: false, refs: null }));
