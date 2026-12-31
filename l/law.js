@@ -1,4 +1,4 @@
-/* 条文検索（法令・最高裁判所規則 一体型） law.js 1.0.0　sympos㈱
+/* 条文検索（法令・最高裁判所規則 一体型） law.js 1.0.1　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -163,15 +163,6 @@
     $(TRAYS[mode]).setAttribute("aria-expanded", "true");
     ({ recent: drawRecent, quick: drawQuick, rules: drawRules, voice: drawVoice })[mode](tray, true);
   }
-  function insertLaw(title) {
-    var parsed = JSA.parseInput(input.value);
-    var suffix = dirty && parsed && parsed.art && !parsed.lawName
-      ? JSA.artLabelFW(parsed.art).slice(1) + (parsed.paragraph ? "第" + fw(parsed.paragraph) + "項" : "") : "";
-    serial++; closeTray();
-    input.value = title + suffix; dirty = true;
-    say("条番号を続けて入れて、Enter を押してください。");
-    input.focus(); input.setSelectionRange(input.value.length, input.value.length);
-  }
   function refreshHome() {
     if ($("home").hidden) return;
     drawRecent($("home-recent"), false);
@@ -211,7 +202,7 @@
     twice(btn(h, "btn", "頻度をリセット"), function () { store.del("usage"); draw(); });
     if (inTray) btn(h, "btn", "閉じる", closeTray);
     var list = el(host, "div", "picks");
-    el(host, "p", "note", "法律名を押すと、検索窓に入ります。条番号を続けて入れて、検索してください。「開く」は全文を開きます。この端末でよく検索する法律を上に表示します。");
+    el(host, "p", "note", "法律名を押すと、その法律を開きます。条を指定するときは、開いた後に、検索窓に「709条」のように入れてください。この端末でよく検索する法律を上に表示します。");
     function draw() {
       list.replaceChildren();
       tabs.forEach(function (b, i) { b.setAttribute("aria-pressed", String(i - 1 === cat)); });
@@ -221,11 +212,10 @@
       if (!rows.length) el(list, "p", "note", "条件に合う法律はありません。");
       rows.forEach(function (row) {
         var e = el(list, "div", "pick");
-        var b = btn(e, "open", row.label, function () { insertLaw(row.label); }, "検索窓に入力　" + row.label);
+        var b = btn(e, "open", row.label, function () { input.value = row.label; search(row.label); }, row.label + "を開く");
         var sub = row.aliases.slice(0, 2).join("・");
         if (usage[row.label] > 0) sub += (sub ? "　" : "") + usage[row.label] + "回";
         if (sub) el(b, "span", "sub", sub);
-        btn(e, "mini", "開く", function () { input.value = row.label; search(row.label); }, row.label + "の全文を開く");
       });
     }
     filter.addEventListener("input", draw);
@@ -247,17 +237,16 @@
     all.href = "../index.html";
     btn(h, "btn", "閉じる", closeTray);
     var list = el(host, "div", "picks");
-    el(host, "p", "note", "sympos㈱の【非公式】最高裁判所規則集に収録した規則です。規則名を押すと、検索窓に入ります。条番号を続けて入れて、検索してください。");
+    el(host, "p", "note", "sympos㈱の【非公式】最高裁判所規則集に収録した規則です。規則名を押すと、規則集のその規則を開きます。条まで指定するときは、検索窓に「民訴規則53条」のように入れてください。");
     function draw() {
       list.replaceChildren();
       var laws = Rules.search(filter.value, true);
       sum.textContent = laws.length + "件";
       laws.forEach(function (law) {
         var e = el(list, "div", "pick");
-        var b = btn(e, "open", law.title, function () { insertLaw(law.title); }, "検索窓に入力　" + law.title);
+        var b = btn(e, "open", law.title, function () { choose(law, { art: null, paragraph: null }); }, law.title + "を規則集で開く");
         var ab = Rules.aliasOf(law.code);
         if (ab) el(b, "span", "sub", ab);
-        btn(e, "mini", "開く", function () { location.href = Rules.url(law.code); }, law.title + "を規則集で開く");
       });
     }
     filter.addEventListener("input", draw);
