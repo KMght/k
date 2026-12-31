@@ -1,4 +1,4 @@
-/* 法令集 law-render.js 1.0.3　sympos㈱
+/* 法令集 law-render.js 1.0.8　sympos㈱
  * e-Gov 法令API（Version 2）の法令本文（JSON。{tag,attr,children} の木）を、画面の部品にする。
  * ・受け取ったデータは、文字として置くだけにする（innerHTML は使わない）。
  * ・法令のデータは保存しない。版を選ぶ処理も持たない（日付を指定しないで受け取った版だけを扱う）。
@@ -137,20 +137,22 @@ var JLR = (function () {
   function paragraph(host, p, ctx, opt) {
     var g = el(host, "div", "pg");
     if (opt.n) g.dataset.p = opt.n;
-    var c2 = Object.assign({}, ctx, { pn: opt.n || 0 });
+    var c2 = Object.assign({}, ctx, { pn: opt.n || 0, numbered: false });
     var cap = child(p, "ParagraphCaption");
     if (cap) el(g, "p", "caption", plain(cap));
     var row = el(g, "p", "para");
     if (opt.id) row.id = opt.id;
-    if (opt.head) row.append(opt.head);
-    var num = plain(child(p, "ParagraphNum") || ""), pno;
+    var num = plain(child(p, "ParagraphNum") || ""), pno, tip = "";
     // 項番号のない法令（日本国憲法、刑事訴訟法など）。データには番号がなく、OldNum の印だけがある。
     // 第2項以下に、ほかの法令と同じ形の項番号（２、３…）を付ける（原文にはない便宜の番号。e-Gov の画面は丸数字）
     var old = !num && opt.n > 1 && p.attr && p.attr.OldNum === "true";
-    if (old) num = fw(opt.n);
+    // 第2項以下に項番号がある条（附則）では、第1項の頭にも「１」を付けてそろえる（原文では、第1項に番号は書かれない）
+    var lead = !num && opt.n === 1 && opt.numbered;
+    if (old) { num = fw(opt.n); tip = "原文に項番号のない法令です。便宜の番号を付けています（e-Gov の画面では丸数字です）。"; }
+    if (lead) { num = fw(1); tip = "第1項です。第2項以下に項番号があるので、そろえて「１」を付けています（原文では、第1項に番号は書かれません）。"; }
     if (num) {
-      pno = el(row, "span", old ? "pno old" : "pno", num);
-      pno.title = (old ? "原文に項番号のない法令です。便宜の番号を付けています（e-Gov の画面では丸数字です）。" : "") + "押すと、この項の引用・本文・リンクをコピーできます";
+      pno = el(row, "span", old || lead ? "pno old" : "pno", num);
+      pno.title = tip + "押すと、この項の引用・本文・リンクをコピーできます";
       row.append("　");   // 項番号の後ろは全角の空白1つ（「２　」の形にそろえる）
     }
     var ps = child(p, "ParagraphSentence");
@@ -190,28 +192,25 @@ var JLR = (function () {
   // a: {node, id, key, art, title, href}
   function article(host, a, ctx) {
     host.replaceChildren();
-    var n = a.node, first = true, paras, list = kids(n), i, c, pn, head, cap, row;
+    var n = a.node, list = kids(n), paras = paragraphsOf(n), numbered = hasNumbers(paras), head, no, cap, i, c, pn;
+    ctx = Object.assign({}, ctx, { numbered: false });
     if (ctx.alias && a.key) el(host, "span", "anchor-alias").id = "Mp-At_" + a.key;
     if (ctx.tools) ctx.tools(host, a);
+    // 条名の後ろに見出しを並べる（「第一条（趣旨）」）。本文は次の行から
+    head = el(host, "p", "art-head");
+    no = el(head, "a", "art-no", artLabel(a, ctx));
+    no.href = a.href || "#";
     cap = child(n, "ArticleCaption");
-    if (cap) inline(el(host, "p", "caption"), cap, { numeral: false });
-    paras = list.filter(function (x) { return !isStr(x) && x.tag === "Paragraph"; });
-    function no() {
-      head = document.createElement("a");
-      head.className = "art-no"; head.href = a.href || "#"; head.textContent = artLabel(a, ctx);
-      return head;
-    }
+    if (cap) inline(el(head, "span", "cap"), cap, { numeral: false });
     for (i = 0; i < list.length; i++) {
       c = list[i];
       if (isStr(c) || c.tag === "ArticleCaption" || c.tag === "ArticleTitle") continue;
       if (c.tag === "Paragraph") {
         pn = parseInt(c.attr && c.attr.Num, 10) || paras.indexOf(c) + 1;
-        paragraph(host, c, ctx, { id: a.id ? a.id + "-p" + pn : "", n: pn, head: first ? no() : null });
-        first = false;
+        paragraph(host, c, ctx, { id: a.id ? a.id + "-p" + pn : "", n: pn, numbered: numbered });
       } else if (c.tag === "SupplNote") el(host, "p", "amend-note", plain(c));
       else block(host, c, ctx);
     }
-    if (first) { row = el(host, "p", "para"); row.append(no()); }
   }
 
   /* ---------- 表 ---------- */
@@ -256,7 +255,7 @@ var JLR = (function () {
       return;
     }
     switch (n.tag) {
-      case "Paragraph": paragraph(host, n, ctx, { n: parseInt(n.attr && n.attr.Num, 10) || 0 }); break;
+      case "Paragraph": paragraph(host, n, ctx, { n: parseInt(n.attr && n.attr.Num, 10) || 0, numbered: !!ctx.numbered }); break;
       case "Article":
         d = el(host, "article", "art");
         article(d, { node: n, id: "", key: "", art: null, title: plain(child(n, "ArticleTitle") || "") }, Object.assign({}, ctx, { tools: null, alias: false, refs: null }));
@@ -318,6 +317,12 @@ var JLR = (function () {
   function paragraphsOf(node) {
     return kids(node).filter(function (x) { return !isStr(x) && x.tag === "Paragraph"; });
   }
+  // 第2項以下に項番号（原文の番号、又は項番号のない法令の便宜の番号）があるか
+  function hasNumbers(paras) {
+    return paras.some(function (p, k) { return k > 0 && (plain(child(p, "ParagraphNum") || "") || (p.attr && p.attr.OldNum === "true")); });
+  }
+  // 項番号として出す文字（原文の番号。なければ全角の数字）
+  function paraLabel(p, n) { return plain(child(p, "ParagraphNum") || "") || fw(n); }
 
   /* ---------- 参照リンク（「第３０条」「前項」など） ----------
    * env: {id, art, selfIdx, pn, arts[], byKey(Map), names[{name,id,self}], hash(id,art,p), ruleUrl(code,art,p)}
@@ -382,5 +387,5 @@ var JLR = (function () {
 
   return { el: el, kids: kids, child: child, plain: plain, textOf: textOf, markText: markText,
     article: article, paragraph: paragraph, block: block, artLabel: artLabel,
-    paraLines: paraLines, paragraphsOf: paragraphsOf, references: references };
+    paraLines: paraLines, paragraphsOf: paragraphsOf, numbered: hasNumbers, paraLabel: paraLabel, references: references };
 })();

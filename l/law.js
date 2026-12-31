@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.3　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.8　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -104,7 +104,8 @@
   /* ---------- 知らせ・コピー・メニュー ---------- */
 
   var msg = $("msg"), toastEl = $("toast"), toastTimer = 0, menu = $("menu");
-  function say(s, error) { msg.textContent = s || ""; msg.classList.toggle("error", !!error); }
+  // 知らせは、上の帯の2段目に、今の位置の表示と入れ替えて出す（帯の高さを変えないため）
+  function say(s, error) { msg.textContent = s || ""; msg.classList.toggle("error", !!error); $("top").classList.toggle("has-msg", !!s); }
   function toast(s) {
     toastEl.textContent = s; toastEl.classList.add("show");
     clearTimeout(toastTimer);
@@ -470,7 +471,7 @@
     } else p = resolve(parsed.lawName);
     p.then(function (laws) {
       if (token !== serial) return;
-      if (!laws.length) { say("該当する法令・規則がありません。正式名称でもお試しください。", true); return; }
+      if (!laws.length) { say("該当する法令・規則がありません。正式名称でもお試しください。" + (me ? "開いている法令の中の語は、右の「この法令の本則を検索」で探せます。" : ""), true); return; }
       if (laws.length === 1 && (laws[0].rule || laws[0].exact)) { choose(laws[0], parsed); return; }
       say("該当する法令を選んでください。");
       showCandidates(laws, parsed);
@@ -515,7 +516,7 @@
   function showHome() {
     loadSerial++; redrawSerial++; cur = null;
     closeTray(); resetDoc();
-    $("view").hidden = true; $("home").hidden = false; $("toc").hidden = true; $("toc-open").hidden = true;
+    $("view").hidden = true; $("home").hidden = false; $("toc").hidden = true; $("toc-open").hidden = true; $("findbox").hidden = true;
     $("wrap").classList.add("single");
     $("law-title").textContent = "【非公式】法令集"; $("law-number").textContent = "e-Gov法令検索の法令を表示";
     document.title = "【非公式】法令集"; $("home-link").hidden = true;
@@ -523,7 +524,7 @@
     say(""); setBar(0); refreshHome(); scrollTo(0, 0);
   }
   function showView() {
-    $("home").hidden = true; $("view").hidden = false; $("toc").hidden = false; $("toc-open").hidden = false;
+    $("home").hidden = true; $("view").hidden = false; $("toc").hidden = false; $("toc-open").hidden = false; $("findbox").hidden = false;
     $("wrap").classList.remove("single"); $("home-link").hidden = false;
     input.placeholder = "例　709条、2項、民訴規則53条";
   }
@@ -533,7 +534,7 @@
     $("preview").hidden = true; $("preview").replaceChildren();
     $("warn").hidden = true; $("warn").replaceChildren(); $("loading").hidden = true;
     $("crumb").textContent = ""; $("find").value = ""; $("find-n").textContent = ""; findHits = [];
-    if (window.CSS && CSS.highlights) CSS.highlights.delete("jl-hit");
+    clearFindColors();
   }
   function warn(text, id, anchor) {
     var w = $("warn");
@@ -549,6 +550,41 @@
     var eras = [[20190501, "令和", 2018], [19890108, "平成", 1988], [19261225, "昭和", 1925], [19120730, "大正", 1911], [18680125, "明治", 1867]];
     for (i = 0; i < eras.length; i++) if (n >= eras[i][0]) { ey = y - eras[i][2]; return eras[i][1] + (ey === 1 ? "元" : ey) + "年" + mo + "月" + d + "日"; }
     return y + "年" + mo + "月" + d + "日";
+  }
+  /* ---------- 英訳（相手のサイトの、法令ごとのページを別のウィンドウで開く） ----------
+   * 日本法令外国語訳データベース（法務省）の日英併記のページへのリンクを出すだけ。英訳の本文は持たない。
+   * 対応表（en-data.js）は、法令番号と相手のページの番号。条の位置までは合わせない（相手の条の目印は、
+   * 条番号でなく並び順なので、訳が古いと別の条に当たる）。訳の時点と現行の条文との違いは、調べも表示もしない。 */
+  var ERA = { "明治": "M", "大正": "T", "昭和": "S", "平成": "H", "令和": "R" };
+  var EN_TIP = "日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを、別のウィンドウで開きます。翻訳は正文ではなく、最終改正版でないものも含まれます。";
+  function numOf(s) { s = norm(s); return s === "元" ? 1 : /^[0-9]+$/.test(s) ? +s : JSA.kanjiToNumber(s); }
+  // 「明治二十九年法律第八十九号」→「M29/法律/89」、「昭和二十一年憲法」→「S21/憲法」
+  function lawKey(num) {
+    var m = /^(明治|大正|昭和|平成|令和)(.+?)年(.+?)(?:第(.+?)号)?$/.exec(String(num || "").replace(/[\s\u3000]/g, ""));
+    if (!m) return "";
+    var y = numOf(m[2]), n = m[4] ? numOf(m[4]) : 0;
+    if (!y || (m[4] && !n)) return "";
+    return ERA[m[1]] + y + "/" + m[3] + (n ? "/" + n : "");
+  }
+  function enPages(num) {
+    var d = window.JSAEnData, list = d && d.laws && Object.prototype.hasOwnProperty.call(d.laws, lawKey(num)) ? d.laws[lawKey(num)] : null;
+    if (!Array.isArray(list) || !/^https:\/\/www\.japaneselawtranslation\.go\.jp\/ja\/laws\/view\/$/.test(d.view || "")) return [];
+    return list.filter(function (p) { return Array.isArray(p) && /^[0-9]{1,6}$/.test(String(p[0])); })
+      .map(function (p) { return { url: d.view + p[0], part: String(p[1] || "") }; });
+  }
+  function openAside(ev) {
+    // 新しいタブで開く操作（Ctrl+クリックなど）と、幅の狭い画面は、ブラウザーの普通の動きに任せる
+    if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || window.innerWidth < 700) return;
+    var w = Math.min(1100, Math.max(480, (screen.availWidth || 1200) - 80)), h = Math.min(900, Math.max(400, (screen.availHeight || 800) - 80));
+    try { window.open(this.href, "_blank", "noopener,noreferrer,width=" + w + ",height=" + h); ev.preventDefault(); } catch (e) {}
+  }
+  function enLinks(parent, num) {
+    enPages(num).forEach(function (p) {
+      parent.append("　／　");
+      var a = el(parent, "a", "src en", "英訳" + (p.part ? "（" + p.part + "）" : ""));
+      a.href = p.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = EN_TIP;
+      a.addEventListener("click", openAside);
+    });
   }
   function setHeader(me, j) {
     if (j) {
@@ -566,6 +602,7 @@
       if (meta) hm.append(meta + "　／　");
       var a = el(hm, "a", "src", "e-Gov で開く");
       a.href = EGOV + me.id; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "e-Gov法令検索で、この法令を開きます";
+      enLinks(hm, i.num);
       if (i.repeal !== "None" || (i.status && i.status !== "CurrentEnforced")) warn("e-Gov の情報では、この法令は現行の版ではないか、廃止・失効の表示があります。e-Gov で確かめてください。", me.id);
     }
   }
@@ -729,6 +766,7 @@
       if (!done) return;
       body.replaceChildren();
       var ctx = ctxFor(me, null), n = 0;
+      ctx.numbered = JLR.numbered(JLR.paragraphsOf(op.node));   // 項だけの附則も、第1項に「１」を付けてそろえる
       kids(op.node).forEach(function (c) {
         if (typeof c === "string" || op.skip.indexOf(c.tag) >= 0) return;
         if (c.tag !== "Article") { JLR.block(body, c, ctx); return; }
@@ -852,7 +890,8 @@
   function artText(a) {
     var ps = JLR.paragraphsOf(a.node), i = cur.info;
     var lines = [i.title + (i.num && i.title.indexOf(i.num) < 0 ? "（" + i.num + "）" : ""), JLR.artLabel(a, view) + (a.cap || "")];
-    ps.forEach(function (p, k) { lines.push.apply(lines, JLR.paraLines(p, ps.length > 1 ? fw(paraNum(p, k)) : "", cv)); });
+    var numbered = JLR.numbered(ps);
+    ps.forEach(function (p, k) { lines.push.apply(lines, JLR.paraLines(p, numbered ? JLR.paraLabel(p, paraNum(p, k)) : "", cv)); });
     return lines.join("\n");
   }
   function act(a, what) {
@@ -871,7 +910,8 @@
       choices.push([c1 + "をコピー", function () { copy(c1); }]);
       if (item) { c2 = cite(a, ps.length > 1 ? p : null, item); choices.push([c2 + "をコピー", function () { copy(c2); }]); }
     }
-    choices.push(["この項の本文をコピー", function () { copy(JLR.paraLines(node, "", cv).join("\n")); }]);
+    // 項番号のある条では、番号も付けてコピーする（「１　…」。第1項かどうかが分かるようにする）
+    choices.push(["この項の本文をコピー", function () { copy(JLR.paraLines(node, JLR.numbered(ps) ? JLR.paraLabel(node, p) : "", cv).join("\n")); }]);
     if (a.art) choices.push(["この項へのリンクをコピー", function () { copy(siteLink(makeHash(cur.id, a.art, p, item))); }]);
     showMenu(x, y, choices);
   }
@@ -938,29 +978,61 @@
     return ans;
   }
   var findHits = [], findTimer = 0;
+  // 複数の語で検索したとき、語ごとに少しずつ違う色を付ける（色は law.css の jl-hit-1 ～ 8。9語目からは1色目に戻る）
+  var FIND_COLORS = 8;
+  function clearFindColors() {
+    if (!(window.CSS && CSS.highlights)) return;
+    for (var k = 1; k <= FIND_COLORS; k++) CSS.highlights.delete("jl-hit-" + k);
+  }
+  // 検索の語の分け方：空白（半角・全角）で区切る。"…" で囲んだ部分は区切らず、空白を含む1語として、その並びのまま探す。
+  // 日本語入力の引用符（＂ “ ” 〝 〞 〟）でも囲める。閉じていない引用符は、そこから最後までを1語にする。同じ語は1語と数える
+  var QUOTES = "\"\uFF02\u201C\u201D\u301D\u301E\u301F";
+  function splitWords(raw) {
+    var q = "[" + QUOTES + "]", nq = "[^" + QUOTES + "]";
+    var re = new RegExp(q + "(" + nq + "+)(?:" + q + "|$)|([^\\s\\u3000" + QUOTES + "]+)", "g"), out = [], m, t;
+    while ((m = re.exec(raw || "")) !== null) {
+      t = m[1] !== undefined ? m[1].trim() : m[2];
+      if (t && out.indexOf(t) < 0) out.push(t);
+    }
+    return out;
+  }
+  // 囲んだ語の中の空白は、半角でも全角でも当たるようにする（日本語入力では全角の空白になりやすい）
+  function spaceForms(t) {
+    if (!/[ \u3000]/.test(t)) return [t];
+    var a = t.replace(/\u3000/g, " "), b = t.replace(/ /g, "\u3000"), out = [t];
+    if (out.indexOf(a) < 0) out.push(a);
+    if (out.indexOf(b) < 0) out.push(b);
+    return out;
+  }
   function runFind() {
-    var me = cur, terms = $("find").value.trim().split(/[\s　]+/).filter(Boolean), n = $("find-n"), hl, count = 0;
-    if (window.CSS && CSS.highlights) CSS.highlights.delete("jl-hit");
+    var me = cur, n = $("find-n"), hls = [], count = 0;
+    var terms = splitWords($("find").value).map(spaceForms);      // 語ごとに、探す形の並び
+    clearFindColors();
     if (!me) return;
     if (!terms.length) { me.arts.forEach(function (a) { if (a.li) a.li.hidden = false; }); findHits = []; n.textContent = ""; return; }
     findHits = me.arts.filter(function (a) {
       if (a.text == null) a.text = plain(a.node);
-      var ok = terms.every(function (t) { return a.text.indexOf(t) >= 0; });
+      var ok = terms.every(function (forms) { return forms.some(function (t) { return a.text.indexOf(t) >= 0; }); });
       if (a.li) a.li.hidden = !ok;
       return ok;
     });
     n.textContent = findHits.length + "条";
     if (!(window.CSS && CSS.highlights && window.Highlight)) return;
-    hl = new Highlight();
     findHits.forEach(function (a) {
       if (!a.el || count > 3000) return;
       var w = document.createTreeWalker(a.el, NodeFilter.SHOW_TEXT), node;
-      while ((node = w.nextNode())) terms.forEach(function (t) {
-        var i = node.data.indexOf(t), r;
-        while (i >= 0 && count <= 3000) { r = new Range(); r.setStart(node, i); r.setEnd(node, i + t.length); hl.add(r); count++; i = node.data.indexOf(t, i + t.length); }
+      while ((node = w.nextNode())) terms.forEach(function (forms, ti) {
+        var c = ti % FIND_COLORS;
+        forms.forEach(function (t) {
+          var i = node.data.indexOf(t), r;
+          while (i >= 0 && count <= 3000) {
+            r = new Range(); r.setStart(node, i); r.setEnd(node, i + t.length);
+            (hls[c] || (hls[c] = new Highlight())).add(r); count++; i = node.data.indexOf(t, i + t.length);
+          }
+        });
       });
     });
-    CSS.highlights.set("jl-hit", hl);
+    hls.forEach(function (h, c) { CSS.highlights.set("jl-hit-" + (c + 1), h); });
   }
   function findStep(dir) {
     var me = cur, pick = null, i;

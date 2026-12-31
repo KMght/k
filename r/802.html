@@ -195,6 +195,15 @@ mark.live{background:var(--mark-live)}
   .page-warning{background:none;border:2px solid #000}
 }
 /* 非公式の注意書きとトップへ戻る ここまで */
+/* 法令集とそろえる ここから */
+.art-head{font-family:var(--gothic);margin:0 0 .1rem;line-height:1.7}
+.art-head .art-no{margin-right:0}
+.art-head .caption{display:inline;margin:0;font-size:.95em}
+.art-head+.para{margin-top:0}
+#doc[data-l-style] .pno{margin-right:0}
+/* 末尾の注意の中の長いURLで、狭い画面が横に動かないようにする */
+.notes li{overflow-wrap:anywhere}
+/* 法令集とそろえる ここまで */
 </style>
 </head>
 <body>
@@ -249,8 +258,175 @@ mark.live{background:var(--mark-live)}
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- 法令集とそろえる ここから -->
+<script>/* rule-page-addon 1.1.0 */
+/* 法令集（../l/）と同じ並びにそろえる。ページのデータは変えず、開いたときに並べ替える。
+   ・条名の後ろに見出しを並べる（「第二条（見出し）」）。本文は次の行から
+   ・第2項以下に項番号がある条は、第1項の頭にも「１　」を付ける（項番号は全角の数字＋全角の空白）
+   ・上の帯とページの末尾に「法令集トップ」のボタンを置く
+   ・英訳がある規則は、上の帯に「英訳」のボタンを置く（相手のサイトのページを別のウィンドウで開くだけ。
+     対応表は法令集の en-data.js。英訳の本文は持たない。条の位置は合わせない）
+   下のページ用スクリプトが本文を読み込む前に済ませる（表記の切り替え・検索の後も形が保たれる） */
+(function(){
+  "use strict";
+  try {
+    var doc = document.getElementById("doc");
+    if (!doc || doc.getAttribute("data-l-style")) return;
+    var FW = "０１２３４５６７８９";
+    var SP = "\u3000";
+    var TIP1 = "第1項です。第2項以下に項番号があるので、そろえて「１」を付けています（原文では、第1項に番号は書かれません）。";
+
+    function fw(s){
+      return String(s).replace(/[0-9]/g, function(c){ return FW.charAt(parseInt(c, 10)); });
+    }
+    function hw(s){
+      return String(s).replace(/[０-９]/g, function(c){ return String(FW.indexOf(c)); });
+    }
+    function childrenOf(el, tag, cls){
+      var out = [], k = el.children;
+      for (var i = 0; i < k.length; i++){
+        if (k[i].nodeName === tag && (!cls || k[i].classList.contains(cls))) out.push(k[i]);
+      }
+      return out;
+    }
+    function spaceAfter(el){
+      var nx = el.nextSibling;
+      if (nx && nx.nodeType === 3 && nx.nodeValue.charAt(0) === SP) return;
+      el.parentNode.insertBefore(document.createTextNode(SP), nx);
+    }
+
+    var arts = doc.querySelectorAll("article.art");
+    for (var i = 0; i < arts.length; i++){
+      var art = arts[i];
+      var paras = childrenOf(art, "P", "para");
+      if (!paras.length) continue;
+      var first = paras[0], second = 0, j;
+
+      /* 第2項以下の項番号：全角の数字＋全角の空白 */
+      for (j = 1; j < paras.length; j++){
+        var pn = childrenOf(paras[j], "SPAN", "pno")[0];
+        if (!pn) continue;
+        var raw = pn.textContent.replace(/\s+/g, "");
+        if (!/^[0-9０-９]+$/.test(raw)) continue;
+        if (j === 1) second = parseInt(hw(raw), 10);
+        pn.textContent = fw(raw);
+        spaceAfter(pn);
+      }
+
+      /* 条名の後ろに見出し。本文は次の行から */
+      var no = childrenOf(first, "A", "art-no")[0];
+      if (no){
+        var head = document.createElement("p");
+        head.className = "art-head";
+        while (first.firstChild && first.firstChild !== no) head.appendChild(first.firstChild);
+        head.appendChild(no);
+        var cap = childrenOf(art, "P", "caption")[0];
+        if (cap){
+          var span = document.createElement("span");
+          span.className = "caption";
+          while (cap.firstChild) span.appendChild(cap.firstChild);
+          head.appendChild(span);
+          art.removeChild(cap);
+        }
+        art.insertBefore(head, first);
+      }
+
+      /* 第1項の「１」：次の項が「２」で、第1項の文が数字で始まっていないときだけ */
+      if (second === 2 && !childrenOf(first, "SPAN", "pno").length){
+        var body = childrenOf(first, "SPAN", "body-text")[0];
+        if (body && !/^[\s\u3000]*[0-9０-９①-⑳]/.test(body.textContent)){
+          var lead = document.createElement("span");
+          lead.className = "pno pno-lead";
+          lead.title = TIP1;
+          lead.textContent = FW.charAt(1);
+          first.insertBefore(lead, body);
+          spaceAfter(lead);
+        }
+      }
+    }
+    doc.setAttribute("data-l-style", "1");
+
+    /* 「法令集トップ」のボタン（「← 規則集トップ」の隣） */
+    function addHome(row){
+      if (!row || row.querySelector(".l-home")) return;
+      var home = row.querySelector("a.home-link");
+      if (!home) return;
+      var a = document.createElement("a");
+      a.className = "home-link l-home";
+      a.href = (home.getAttribute("href") || "../index.html").replace(/index\.html$/, "") + "l/index.html";
+      a.title = "法令集（法令の条文検索）のトップを開きます";
+      a.textContent = "法令集トップ";
+      home.parentNode.insertBefore(a, home.nextSibling);
+      home.parentNode.insertBefore(document.createTextNode(" "), a);
+    }
+    addHome(document.querySelector(".crumb-row"));
+    addHome(document.querySelector(".doc-foot"));
+
+    /* 「英訳」のボタン（英訳がある規則だけ。対応表を読めなければ、何も出さない） */
+    (function(){
+      var row = document.querySelector(".crumb-row");
+      var home = row && row.querySelector("a.home-link");
+      var id = /(?:^|\/)([0-9]+)(?:\.html?)?$/.exec(location.pathname);
+      if (!home || !id || row.querySelector(".l-en")) return;
+      var VIEW = "https://www.japaneselawtranslation.go.jp/ja/laws/view/";
+      var TIP = "日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを、別のウィンドウで開きます。"
+        + "翻訳は正文ではなく、最終改正版でないものも含まれます。";
+      function openAside(ev){
+        /* 新しいタブで開く操作（Ctrl+クリックなど）と、幅の狭い画面は、ブラウザーの普通の動きに任せる */
+        if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || window.innerWidth < 700) return;
+        var w = Math.min(1100, Math.max(480, (screen.availWidth || 1200) - 80));
+        var h = Math.min(900, Math.max(400, (screen.availHeight || 800) - 80));
+        try {
+          window.open(this.href, "_blank", "noopener,noreferrer,width=" + w + ",height=" + h);
+          ev.preventDefault();
+        } catch (e) {}
+      }
+      var s = document.createElement("script");
+      s.src = (home.getAttribute("href") || "../index.html").replace(/index\.html$/, "") + "l/en-data.js";
+      s.onload = function(){
+        try {
+          var d = window.JSAEnData;
+          var list = d && d.view === VIEW && d.rules && Object.prototype.hasOwnProperty.call(d.rules, id[1]) ? d.rules[id[1]] : null;
+          if (!list || !list.length || row.querySelector(".l-en")) return;
+          var after = row.querySelector(".l-home") || home;
+          for (var i = 0; i < list.length; i++){
+            if (!/^[0-9]{1,6}$/.test(String(list[i][0]))) continue;
+            var a = document.createElement("a");
+            a.className = "home-link l-en";
+            a.href = VIEW + list[i][0];
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.title = TIP;
+            a.textContent = "英訳" + (list[i][1] ? "（" + list[i][1] + "）" : "");
+            a.addEventListener("click", openAside);
+            after.parentNode.insertBefore(a, after.nextSibling);
+            after.parentNode.insertBefore(document.createTextNode(" "), a);
+            after = a;
+          }
+        } catch (e) {
+          if (window.console && console.warn) console.warn(e);
+        }
+      };
+      document.head.appendChild(s);
+    })();
+
+    /* 並べ方が原文と違うことの断り書き */
+    var note = document.getElementById("unofficial");
+    if (note && !note.querySelector(".l-note")){
+      var p = document.createElement("p");
+      p.className = "l-note";
+      p.textContent = "条の見出しは条名の後ろに並べ、第2項以下に項番号がある条では第1項にも「１」を付けています。"
+        + "これも読みやすくするための表示で、原文の表記ではありません。";
+      note.appendChild(p);
+    }
+  } catch (e) {
+    if (window.console && console.warn) console.warn(e);
+  }
+})();
+</script>
+<!-- 法令集とそろえる ここまで -->
 <!-- ページ用スクリプト ここから -->
-<script>/* rule-page-script 1.16.0 */
+<script>/* rule-page-script 1.18.0 */
 (function(){
   "use strict";
   var doc = document.getElementById("doc");
@@ -268,6 +444,48 @@ mark.live{background:var(--mark-live)}
     toast.classList.add("show");
     clearTimeout(say._t);
     say._t = setTimeout(function(){ toast.classList.remove("show"); }, 1600);
+  }
+
+  /* ---------------------------------------- 検索で当たった語の色
+     空白で区切って複数の語を入れたとき、語ごとに少しずつ違う色を付ける
+     （8色。9語目からは1色目に戻る）。いま見ている該当箇所は、橙色と枠で示す。
+     見た目の指定はここから差し込む（ページのCSSを書き換えずに済むように） */
+  var TERM_RGB = ["255,235,59", "129,212,250", "165,214,167", "244,143,177",
+                  "255,183,77", "179,157,219", "128,222,234", "230,238,156"];
+  (function(){
+    var css = "";
+    for (var i = 0; i < TERM_RGB.length; i++){
+      css += "mark.t" + (i + 1) + "{background:rgba(" + TERM_RGB[i] + ",.47)}";
+    }
+    css += "mark.live{background:rgba(255,152,0,.59);outline:1px solid #e65100}";
+    var st = document.createElement("style");
+    st.id = "term-style";
+    st.textContent = css;
+    document.head.appendChild(st);
+  })();
+
+  /* ---------------------------------------- 検索の語の分け方
+     空白（半角・全角）で区切る。"…" で囲んだ部分は区切らず、空白を含む1語として、その並びのまま探す。
+     日本語入力の引用符（＂ “ ” 〝 〞 〟）でも囲める。閉じていない引用符は、そこから最後までを1語にする。
+     同じ語を2回入れても、1語と数える */
+  var QUOTES = "\"\uFF02\u201C\u201D\u301D\u301E\u301F";
+  function splitWords(raw){
+    var q = "[" + QUOTES + "]", nq = "[^" + QUOTES + "]";
+    var re = new RegExp(q + "(" + nq + "+)(?:" + q + "|$)|([^\\s\\u3000" + QUOTES + "]+)", "g");
+    var out = [], m;
+    while ((m = re.exec(raw || "")) !== null){
+      var t = m[1] !== undefined ? m[1].replace(/^[\s\u3000]+|[\s\u3000]+$/g, "") : m[2];
+      if (t && out.indexOf(t) < 0) out.push(t);
+    }
+    return out;
+  }
+  /* 囲んだ語の中の空白は、半角でも全角でも当たるようにする（日本語入力では全角の空白になりやすい） */
+  function spaceForms(t){
+    if (!/[ \u3000]/.test(t)) return [t];
+    var a = t.replace(/\u3000/g, " "), b = t.replace(/ /g, "\u3000"), out = [t];
+    if (out.indexOf(a) < 0) out.push(a);
+    if (out.indexOf(b) < 0) out.push(b);
+    return out;
   }
 
   /* ============================================ 番号の表記（漢数字⇔算用数字）
@@ -619,26 +837,33 @@ mark.live{background:var(--mark-live)}
 
   /* 空白で区切った語をすべて拾う。番号は画面に出ている表記に読み替える */
   function splitTerms(raw){
-    var out = [], seen = {};
-    var parts = (raw || "").split(/[\s\u3000]+/);
+    /* gi は、それぞれの候補が何番目の語のものか（色に使う）。空白を含む語は、空白の幅の違う形も候補にする */
+    var out = [], gi = [], seen = {}, n = 0;
+    var parts = splitWords(raw);
     for (var i = 0; i < parts.length; i++){
       var w = forDisplay(parts[i]);
-      if (w && !seen[w]){ seen[w] = 1; out.push(w); }
+      if (!w || seen[w]) continue;
+      seen[w] = 1;
+      var forms = spaceForms(w);
+      for (var k = 0; k < forms.length; k++){ out.push(forms[k]); gi.push(n); }
+      n++;
     }
+    out.gi = gi;
     return out;
   }
 
-  /* 1つの文の中で、いずれかの語が最初に現れる位置を返す */
+  /* 1つの文の中で、いずれかの語が最初に現れる位置を返す（idx は何番目の語か。色に使う） */
   function firstOf(text, terms, from){
-    var at = -1, len = 0;
+    var at = -1, len = 0, idx = 0;
     for (var i = 0; i < terms.length; i++){
       var j = text.indexOf(terms[i], from);
       if (j >= 0 && (at < 0 || j < at || (j === at && terms[i].length > len))){
         at = j;
         len = terms[i].length;
+        idx = terms.gi ? terms.gi[i] : i;
       }
     }
-    return at < 0 ? null : {at: at, len: len};
+    return at < 0 ? null : {at: at, len: len, idx: idx};
   }
 
   function hasAny(text, terms){
@@ -668,6 +893,7 @@ mark.live{background:var(--mark-live)}
       while ((found = firstOf(text, terms, pos)) !== null){
         if (found.at > pos) frag.appendChild(document.createTextNode(text.slice(pos, found.at)));
         var m = document.createElement("mark");
+        m.className = "t" + (found.idx % TERM_RGB.length + 1);
         m.textContent = text.substr(found.at, found.len);
         frag.appendChild(m);
         hits.push(m);
@@ -688,8 +914,16 @@ mark.live{background:var(--mark-live)}
     hitLabel.textContent = (cursor + 1) + " / " + hits.length;
     if (scroll !== false) hits[cursor].scrollIntoView({block:"center", behavior:"instant"});
   }
+  function phraseIn(li, word){
+    var a = li.querySelector("a"), id = a ? (a.getAttribute("href") || "").slice(1) : "";
+    var art = id ? document.getElementById(id) : null;
+    if (!art) return false;
+    var forms = spaceForms(word), marks = art.querySelectorAll("mark");
+    for (var i = 0; i < marks.length; i++) if (forms.indexOf(marks[i].textContent) >= 0) return true;
+    return false;
+  }
   function refreshToc(raw, terms){
-    var words = (raw || "").split(/[\s\u3000]+/);
+    var words = splitWords(raw);
     var links = toc.querySelectorAll("li.lv-art");
     for (var i = 0; i < links.length; i++){
       var li = links[i];
@@ -699,6 +933,8 @@ mark.live{background:var(--mark-live)}
       var hit = true;
       for (var w = 0; w < words.length && hit; w++){
         if (!words[w]) continue;
+        /* 空白を含む語：目次の照合用の文は区切りの空白を持たないので、本文に付いた色で見る */
+        if (/[ \u3000]/.test(words[w])){ hit = phraseIn(li, forDisplay(words[w]) || words[w]); continue; }
         if (body.indexOf(words[w]) >= 0) continue;
         var alt = forDisplay(words[w]);
         if (alt && body.indexOf(alt) >= 0) continue;
@@ -713,6 +949,7 @@ mark.live{background:var(--mark-live)}
       d.classList.toggle("hidden", !!raw && kids.length === 0);
     }
   }
+  input.title = "空白で区切ると、複数の語を探します（語ごとに色が変わります）。\"…\" で囲むと、空白を含む1語として探します。";
   var timer = null;
   input.addEventListener("input", function(){
     clearTimeout(timer);

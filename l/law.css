@@ -1,4 +1,4 @@
-/* 法令集 law.css 1.0.3　sympos㈱
+/* 法令集 law.css 1.0.8　sympos㈱
    見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
@@ -98,15 +98,23 @@ font-family:var(--gothic);font-size:.83rem;line-height:1.65;
 .toc .div-3,.toc .div-4,.toc .div-5{margin-top:.25rem}
 .toc .lv-div .lv-div{padding-left:.5rem}
 .toc .lv-art{padding-left:.9rem}
-.find{display:flex;gap:.25rem;align-items:center;flex-wrap:wrap;margin:0 0 .8rem}
-.find input{font:inherit;font-size:.8rem;border:1px solid var(--rule);border-radius:2px;padding:.2rem .4rem;width:100%}
-.find .n{font-size:.75rem;color:var(--sub);margin-right:auto}
-.find .btn{font-size:.72rem;padding:.1rem .45rem}
+/* この法令の本則を検索（上の帯の2段目の右。上の段の検索窓＝条を開く、とは段と形を分ける） */
+.crumb-row #crumb{flex:1 1 6rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb-row .msg{flex:1 1 6rem;min-width:0;margin-left:0}
+.crumb-row .msg:empty{display:none}
+.top.has-msg #crumb{display:none}
+.find{display:flex;gap:.3rem;align-items:center;flex:0 0 auto;margin-left:auto;min-width:0}
+.find[hidden]{display:none}
+.find label{font-size:.74rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.find input{font:inherit;font-size:.8rem;border:1px solid var(--rule);border-radius:2px;padding:.12rem .4rem;width:12rem;background:var(--paper);color:inherit}
+.find input:focus{border-color:var(--accent);outline:0}
+.find .n{font-size:.75rem;color:var(--accent);font-weight:700;min-width:2.2rem;text-align:right;white-space:nowrap}
+.find .btn{font-size:.72rem;padding:.08rem .45rem}
 .doc{padding:2.2rem 2rem 8rem;max-width:44em}
 .doc-head{border-bottom:2px solid var(--ink);padding-bottom:.8rem;margin-bottom:2rem}
 .doc-head h1{font-size:1.5rem;margin:0 0 .3rem;letter-spacing:.04em}
 .doc-head .meta{font-family:var(--gothic);font-size:.8rem;color:var(--sub)}
-.doc-head .src{color:var(--accent);text-decoration:none}
+.doc-head .src{color:var(--accent);text-decoration:none;white-space:nowrap}
 .doc-head .src:hover{text-decoration:underline}
 .unofficial{font-family:var(--gothic);font-size:.85rem;line-height:1.75;color:var(--ink);
 background:#fffaf0;border:1px solid #e6c36a;border-left:.4rem solid #d9a520;border-radius:2px;
@@ -128,13 +136,18 @@ h4.div-head,h5.div-head,h6.div-head{font-size:.95rem}
 .art{position:relative;padding-left:2.6rem;margin:1.5rem 0 1.9rem;
 content-visibility:auto;contain-intrinsic-size:auto 9rem}
 .art.target,.preview .art{background:var(--accent-weak);box-shadow:-.4rem 0 0 var(--accent);border-radius:2px}
-.art-tools{position:absolute;left:0;top:.25rem;display:flex;flex-direction:column;gap:.2rem;visibility:hidden}
+.art-tools{position:absolute;left:0;top:.25rem;display:flex;flex-direction:column;gap:.2rem;visibility:hidden;
+-webkit-user-select:none;user-select:none}
 .art:hover .art-tools,.art:focus-within .art-tools,.art.target .art-tools{visibility:visible}
 .art-tools button,.art-tools a{background:none;border:0;color:var(--sub);font-size:.72rem;
 font-family:var(--gothic);padding:.1rem .2rem;border-radius:2px;text-decoration:none;
 white-space:nowrap;display:block;text-align:left}
 .art-tools button:hover,.art-tools a:hover{color:var(--accent);background:var(--accent-weak)}
 .caption{font-family:var(--gothic);font-size:.88rem;font-weight:700;color:var(--sub);margin:0 0 .1rem}
+/* 条名と見出しは1行に並べる（「第一条（趣旨）」）。本文は次の行から */
+.art-head{font-family:var(--gothic);margin:0 0 .1rem;line-height:1.7}
+.art-head .art-no{margin-right:0}
+.art-head .cap{font-weight:700;color:var(--sub);font-size:.95em}
 .amend-note{font-family:var(--gothic);font-size:.78rem;color:var(--sub);margin:.1rem 0 0;text-align:right}
 .art-no{font-family:var(--gothic);font-weight:700;color:var(--accent);text-decoration:none;margin-right:.55em}
 .art-no:hover{text-decoration:underline}
@@ -218,7 +231,15 @@ background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
 padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:none}
 .toast.show{display:block}
 .temp{position:fixed;left:-99rem;top:0}
-::highlight(jl-hit){background:var(--mark);color:inherit}
+/* 検索で当たった語の色。語ごとに少しずつ変える（8色） */
+::highlight(jl-hit-1){background:rgba(255,235,59,.47);color:inherit}
+::highlight(jl-hit-2){background:rgba(129,212,250,.47);color:inherit}
+::highlight(jl-hit-3){background:rgba(165,214,167,.47);color:inherit}
+::highlight(jl-hit-4){background:rgba(244,143,177,.47);color:inherit}
+::highlight(jl-hit-5){background:rgba(255,183,77,.47);color:inherit}
+::highlight(jl-hit-6){background:rgba(179,157,219,.47);color:inherit}
+::highlight(jl-hit-7){background:rgba(128,222,234,.47);color:inherit}
+::highlight(jl-hit-8){background:rgba(230,238,156,.47);color:inherit}
 .toc-open{display:none}
 @media (max-width:900px){
 body{font-size:16px}
@@ -231,9 +252,16 @@ z-index:25;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);max-height:none;height:calc(
 .top-inner{padding:.5rem .7rem}
 .top-tools{margin-left:0}
 .crumb,.tray{padding-left:.7rem;padding-right:.7rem}
+.crumb-row #crumb{flex-basis:100%;order:5}
+.crumb-row .msg{flex-basis:100%;order:5}
+.find{flex:1 1 100%;min-width:0;order:6;margin-left:0}
+.find input{flex:1 1 6rem;width:auto;min-width:0;font-size:16px}
 .art-tools{visibility:visible;position:static;flex-direction:row;justify-content:flex-end;margin-bottom:.15rem}
 .art-tools button,.art-tools a{border:1px solid var(--rule);border-radius:2px;padding:.1rem .45rem;display:inline-block}
 .art{padding-left:0}
+}
+@media (max-width:420px){
+.find label{white-space:normal;width:5.6em;line-height:1.25}
 }
 @media print{
 .top,.toc,.art-tools,.toast,.menu,.preview{display:none!important}
