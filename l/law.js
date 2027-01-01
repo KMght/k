@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.10　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.11　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -150,7 +150,7 @@
   /* ---------- 履歴・六法・規則集・音声入力 ---------- */
 
   var tray = $("tray"), trayMode = "", stopVoice = null;
-  var TRAYS = { recent: "b-recent", quick: "b-quick", rules: "b-rules", voice: "b-voice" };
+  var TRAYS = { fav: "b-fav", recent: "b-recent", quick: "b-quick", rules: "b-rules", voice: "b-voice" };
   function closeTray() {
     if (stopVoice) stopVoice();
     tray.hidden = true; tray.replaceChildren(); trayMode = "";
@@ -160,9 +160,10 @@
     var same = trayMode === mode;
     closeTray();
     if (same) return;
+    if (mode === "fav") favArt = cur && cur.info ? currentArt(cur) : null;   // 一覧を開いて帯が伸びる前に、読んでいる条を控える
     trayMode = mode; tray.hidden = false;
     $(TRAYS[mode]).setAttribute("aria-expanded", "true");
-    ({ recent: drawRecent, quick: drawQuick, rules: drawRules, voice: drawVoice })[mode](tray);
+    ({ fav: drawFav, recent: drawRecent, quick: drawQuick, rules: drawRules, voice: drawVoice })[mode](tray);
   }
   function refreshHome() {
     if (!$("home").hidden) drawHome();
@@ -190,14 +191,78 @@
       redraw();
     }, label + " を履歴から削除");
   }
+  /* ---------- お気に入り（登録と保存は fav.js。規則集の規則のページと共通） ---------- */
+
+  var favArt = null;
+  function favLaw() { return { k: "l", i: cur.id, a: "", n: cur.info.short, c: "" }; }
+  function favOf(a) { return { k: "l", i: cur.id, a: a.key, n: cur.info.short, c: a.cap || "" }; }
+  function favFlip(x) {
+    var r = JSAFav.toggle(x);
+    toast(r === "on" || r === "off" ? JSAFav.label(x) + "：" + JSAFav.msg[r] : JSAFav.msg[r]);
+  }
+  function favUrl(x) {
+    var art = x.a ? JSA.artKeyFromNum(x.a) : null;
+    return x.k === "r" ? Rules.url(x.i, art) : makeHash(x.i, art);
+  }
+  function favRows(list) {
+    JSAFav.list().forEach(function (x) {
+      var row = el(list, "div", "pick"), name = JSAFav.label(x), a = el(row, "a", "open", name), sub;
+      a.href = favUrl(x); a.title = name + "を開く";
+      a.addEventListener("click", function (e) {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || x.k !== "l") return;
+        if (location.hash === a.getAttribute("href")) { e.preventDefault(); closeTray(); route(); }
+      });
+      sub = x.a ? x.c.replace(/^（|）$/g, "") : (x.k === "r" ? "最高裁判所規則（全体）" : "法令（全体）");
+      if (sub) el(a, "span", "sub", sub);
+      btn(row, "mini", "外す", function () { favFlip(x); }, name + "を、お気に入りから外す");
+    });
+  }
+  var FAV_NOTE = "この端末のこのブラウザーにだけ残ります。ブラウザーの閲覧データを消すと、一緒に消えます。";
+  var FAV_HOW = "条の左の「☆登録」、又は法令名の下の「☆ お気に入りに登録」を押すと、ここに並びます。規則集の規則と条も登録できます。";
+  function drawFav(host) {
+    host.replaceChildren();
+    var n = JSAFav.list().length, h = el(host, "div", "tray-head"), here;
+    el(h, "strong", null, "お気に入り");
+    if (cur && cur.info) {
+      here = [favLaw()];
+      if (favArt && favArt.art && cur.arts[favArt.idx] === favArt) here.push(favOf(favArt));
+      here.forEach(function (x) {
+        var on = JSAFav.has(x);
+        btn(h, "btn fav-here" + (on ? " on" : ""), (on ? "★ " + JSAFav.label(x) + "（登録済み）" : "☆ " + JSAFav.label(x) + "を登録"), function () { favFlip(x); },
+          JSAFav.label(x) + (on ? "を、お気に入りから外します" : "を、お気に入りに登録します"));
+      });
+    }
+    el(h, "span", "sp");
+    if (n) twice(btn(h, "btn", "全部外す"), function () { JSAFav.clear(); });
+    btn(h, "btn", "閉じる", closeTray);
+    if (n) favRows(el(host, "div", "picks"));
+    el(host, "p", "note", (n ? "" : "まだ登録がありません。" + FAV_HOW) + FAV_NOTE);
+  }
+  // 登録が変わったとき（ほかのタブ・規則集での登録を含む）：ボタンと一覧を書き直す
+  JSAFav.onChange(function () {
+    if (cur && cur.info) {
+      document.querySelectorAll('#doc [data-act="fav"]').forEach(function (b) { var a = elMap.get(b.closest("article.art")); if (a) JSAFav.paint(b, favOf(a)); });
+      if ($("fav-law")) JSAFav.paint($("fav-law"), favLaw());
+    }
+    if (trayMode === "fav") drawFav(tray);
+    refreshHome();
+  });
+
   // トップ（規則集のトップと同じ並べ方：分野のボタン → しぼり込み → 分野ごとの一覧）
   function drawHome() {
     var usage = getUsage(), k = $("hf").value, nav = $("catnav"), host = $("home-quick"), rh = $("home-recent");
     var recent = getRecent(), total = 0, rs, h, note, rl;
-    nav.replaceChildren(); host.replaceChildren(); rh.replaceChildren();
+    var fh = $("home-fav"), favs = JSAFav.list().length, fs;
+    nav.replaceChildren(); host.replaceChildren(); rh.replaceChildren(); fh.replaceChildren();
     function chip(name, n, sec) {
       var b = btn(nav, null, name, function () { sec.scrollIntoView({ block: "start" }); }, name + "の一覧へ");
       el(b, "span", null, String(n));
+    }
+    if (favs || location.hash === "#fav") {
+      fs = el(fh, "section", "cat"); fs.id = "fav"; h = el(fs, "h2", null, "お気に入り");
+      el(h, "span", "count", favs + "件");
+      el(fs, "p", "note", (favs ? "" : "まだ登録がありません。" + FAV_HOW) + FAV_NOTE);
+      if (favs) { favRows(el(fs, "div", "picks")); chip("お気に入り", favs, fs); }
     }
     CATS.forEach(function (c, cat) {
       var rows = Quick.order(usage, cat, k), sec = el(host, "section", "cat"), h2 = el(sec, "h2", null, c[0]);
@@ -486,6 +551,7 @@
   function parseHash(h) {
     try { h = decodeURIComponent(String(h || "").replace(/^#/, "")); } catch (e) { h = ""; }
     if (!h) return { home: true };
+    if (h === "fav") return { home: true, fav: true };   // 規則集の「お気に入り」から
     if (h.indexOf("q=") === 0) return { q: h.slice(2, 302) };
     var m = h.match(/^([A-Za-z0-9]{10,40})(?:\.(.*))?$/);
     if (!m) return { q: h.slice(0, 300) };
@@ -502,7 +568,7 @@
     var t = parseHash(location.hash);
     hideMenu();
     $("toc").classList.remove("open");
-    if (t.home) { showHome(); return; }
+    if (t.home) { showHome(); if (t.fav && $("fav")) $("fav").scrollIntoView({ block: "start" }); return; }
     if (t.q != null) { showHome(); input.value = t.q; search(t.q); return; }
     if (cur && cur.id === t.lawId && !cur.failed) {
       closeTray(); cur.pending = t;
@@ -603,6 +669,9 @@
       var a = el(hm, "a", "src", "e-Gov で開く");
       a.href = EGOV + me.id; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "e-Gov法令検索で、この法令を開きます";
       enLinks(hm, i.num);
+      hm.append("　／　");
+      var fb = btn(hm, "fav-all", "", function () { favFlip(favLaw()); });
+      fb.id = "fav-law"; JSAFav.paint(fb, favLaw());
       if (i.repeal !== "None" || (i.status && i.status !== "CurrentEnforced")) warn("e-Gov の情報では、この法令は現行の版ではないか、廃止・失効の表示があります。e-Gov で確かめてください。", me.id);
     }
   }
@@ -743,6 +812,7 @@
   }
   function tools(host, a) {
     var t = el(host, "div", "art-tools"), b;
+    if (a.art && cur.info) { b = btn(t, "fav", ""); b.dataset.act = "fav"; JSAFav.paint(b, favOf(a)); }
     if (a.art) { b = btn(t, null, "引用", null, "条の引用（法令名＋条番号）をコピー"); b.dataset.act = "cite"; }
     b = btn(t, null, "本文", null, "この条の本文をコピー"); b.dataset.act = "text";
     b = btn(t, null, "リンク", null, "この条へのリンクをコピー"); b.dataset.act = "link";
@@ -807,6 +877,9 @@
       if (i < ops.length) { setTimeout(step, 0); return; }
       me.ready = true; $("loading").hidden = true;
       if (msg.textContent === "読み込み中…") say("");
+      var caps = {};
+      me.arts.forEach(function (a) { if (a.art && a.key) caps[a.key] = a.cap || ""; });
+      if (me.info) JSAFav.refresh("l", me.id, me.info.short, caps);   // 一覧の名前と見出しの控えを、いまの表示に合わせる
       setTimeout(function () { if (token === loadSerial) setBar(0); }, 300);
       tryFocus(me);
     })();
@@ -898,6 +971,7 @@
     if (what === "cite" && a.art) copy(cite(a));
     else if (what === "text") copy(artText(a));
     else if (what === "link") copy(siteLink(a.href));
+    else if (what === "fav" && a.art) favFlip(favOf(a));
   }
   function paraMenu(a, target, x, y) {
     var pg = target.closest(".pg"), li = target.closest("li[data-item]");
@@ -1037,7 +1111,8 @@
     if (!(window.CSS && CSS.highlights && window.Highlight)) return;
     findHits.forEach(function (a) {
       if (!a.el || count > 3000) return;
-      var w = document.createTreeWalker(a.el, NodeFilter.SHOW_TEXT), node;
+      // 条の左のボタン（「☆登録」「本文」など）の文字には、色を付けない
+      var w = document.createTreeWalker(a.el, NodeFilter.SHOW_TEXT, function (x) { return x.parentElement && x.parentElement.closest(".art-tools") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }), node;
       while ((node = w.nextNode())) terms.forEach(function (forms, ti) {
         var c = ti % FIND_COLORS;
         forms.forEach(function (t) {

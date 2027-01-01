@@ -1,4 +1,4 @@
-/* 法令集 law.css 1.0.10　sympos㈱
+/* 法令集 law.css 1.0.11　sympos㈱
    見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
@@ -75,6 +75,7 @@ padding:.3rem .6rem;width:16rem;max-width:100%}
 .pick{display:flex;align-items:flex-start;gap:.4rem;min-width:0;padding:.55rem 0;border-bottom:1px solid var(--rule)}
 .pick .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-size:1rem;line-height:1.5;
 color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.pick a.open{text-decoration:none}
 .pick .open:hover{text-decoration:underline}
 .pick .sub{display:inline-block;width:100%;font-size:.74rem;font-weight:400;color:var(--sub);margin-top:.12rem}
 .pick .mini{background:none;border:1px solid var(--rule);border-radius:2px;font-size:.7rem;
@@ -143,6 +144,10 @@ content-visibility:auto;contain-intrinsic-size:auto 9rem}
 font-family:var(--gothic);padding:.1rem .2rem;border-radius:2px;text-decoration:none;
 white-space:nowrap;display:block;text-align:left}
 .art-tools button:hover,.art-tools a:hover{color:var(--accent);background:var(--accent-weak)}
+.art-tools .fav.on{visibility:visible;color:#9a5b00}
+.fav-all{font:inherit;cursor:pointer;background:none;border:1px solid var(--rule);border-radius:2px;color:var(--accent);padding:.05rem .5rem;white-space:nowrap}
+.fav-all:hover{border-color:var(--accent)}
+.fav-all.on,.btn.fav-here.on{color:#9a5b00;border-color:#e6c36a;background:#fff4d6}
 .caption{font-family:var(--gothic);font-size:.88rem;font-weight:700;color:var(--sub);margin:0 0 .1rem}
 /* 条名と見出しは1行に並べる（「第一条（趣旨）」）。本文は次の行から */
 .art-head{font-family:var(--gothic);margin:0 0 .1rem;line-height:1.7}
@@ -264,7 +269,7 @@ z-index:25;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);max-height:none;height:calc(
 .find label{white-space:normal;width:5.6em;line-height:1.25}
 }
 @media print{
-.top,.toc,.art-tools,.toast,.menu,.preview{display:none!important}
+.top,.toc,.art-tools,.toast,.menu,.preview,.fav-all{display:none!important}
 a.ref{border-bottom:0}
 .wrap{display:block}
 .doc{max-width:none;padding:0}
