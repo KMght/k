@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.8　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.10　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -891,7 +891,7 @@
     var ps = JLR.paragraphsOf(a.node), i = cur.info;
     var lines = [i.title + (i.num && i.title.indexOf(i.num) < 0 ? "（" + i.num + "）" : ""), JLR.artLabel(a, view) + (a.cap || "")];
     var numbered = JLR.numbered(ps);
-    ps.forEach(function (p, k) { lines.push.apply(lines, JLR.paraLines(p, numbered ? JLR.paraLabel(p, paraNum(p, k)) : "", cv)); });
+    ps.forEach(function (p, k) { lines.push.apply(lines, JLR.paraLines(p, numbered ? JLR.paraLabel(p, paraNum(p, k)) : "", cv, view.numeral)); });
     return lines.join("\n");
   }
   function act(a, what) {
@@ -911,7 +911,7 @@
       if (item) { c2 = cite(a, ps.length > 1 ? p : null, item); choices.push([c2 + "をコピー", function () { copy(c2); }]); }
     }
     // 項番号のある条では、番号も付けてコピーする（「１　…」。第1項かどうかが分かるようにする）
-    choices.push(["この項の本文をコピー", function () { copy(JLR.paraLines(node, JLR.numbered(ps) ? JLR.paraLabel(node, p) : "", cv).join("\n")); }]);
+    choices.push(["この項の本文をコピー", function () { copy(JLR.paraLines(node, JLR.numbered(ps) ? JLR.paraLabel(node, p) : "", cv, view.numeral).join("\n")); }]);
     if (a.art) choices.push(["この項へのリンクをコピー", function () { copy(siteLink(makeHash(cur.id, a.art, p, item))); }]);
     showMenu(x, y, choices);
   }
@@ -1004,12 +1004,29 @@
     if (out.indexOf(b) < 0) out.push(b);
     return out;
   }
+  // 「この法令の本則を検索」に、数字だけ、又は「281条」「3条の2」「281条2項」と入れたとき：
+  // 語としては探さず、その条（項）に移る。本則にその条がなければ、今までどおり語として探す。
+  // 数字を語として探すときは、"281" のように囲む。→ 移り先の # の文字列（移らないときは null）
+  function findArticle() {
+    var me = cur, s = norm($("find").value), t, a;
+    if (!me || !me.byKey || !/^第?[0-9]{1,4}条?(?:の[0-9]{1,3})*(?:第?[0-9]{1,3}項)?$/.test(s)) return null;
+    t = JSA.parseInput(s);
+    a = t && t.art ? me.byKey.get(JSA.artKey(t.art)) : null;
+    return a ? makeHash(me.id, t.art, t.paragraph) : null;
+  }
+  function findGo() {
+    var h = findArticle();
+    if (!h) return false;
+    if (location.hash === h) route(); else location.hash = h;
+    return true;
+  }
   function runFind() {
     var me = cur, n = $("find-n"), hls = [], count = 0;
     var terms = splitWords($("find").value).map(spaceForms);      // 語ごとに、探す形の並び
     clearFindColors();
     if (!me) return;
-    if (!terms.length) { me.arts.forEach(function (a) { if (a.li) a.li.hidden = false; }); findHits = []; n.textContent = ""; return; }
+    if (findArticle()) terms = [];                                 // 条番号のときは、語としては探さない（移るのは、入力の処理の側）
+    if (!terms.length) { me.arts.forEach(function (a) { if (a.li) a.li.hidden = false; }); findHits = []; n.textContent = findArticle() ? "条へ移動" : ""; return; }
     findHits = me.arts.filter(function (a) {
       if (a.text == null) a.text = plain(a.node);
       var ok = terms.every(function (forms) { return forms.some(function (t) { return a.text.indexOf(t) >= 0; }); });
@@ -1083,8 +1100,9 @@
     if (a.hash && a.hash === location.hash) { e.preventDefault(); route(); }
   });
   $("toc-open").addEventListener("click", function () { $("toc").classList.toggle("open"); });
-  $("find").addEventListener("input", function () { clearTimeout(findTimer); findTimer = setTimeout(runFind, 200); });
-  $("find").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(findTimer); runFind(); findStep(e.shiftKey ? -1 : 1); } });
+  // 条番号のときは、打ち終わるのを少し長く待つ（「2」「28」「281」と打つ途中で動かないように）
+  $("find").addEventListener("input", function () { clearTimeout(findTimer); findTimer = setTimeout(function () { runFind(); findGo(); }, findArticle() ? 600 : 200); });
+  $("find").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); clearTimeout(findTimer); runFind(); if (!findGo()) findStep(e.shiftKey ? -1 : 1); } });
   $("find-prev").addEventListener("click", function () { findStep(-1); });
   $("find-next").addEventListener("click", function () { findStep(1); });
   function goHome(e) {

@@ -1,4 +1,4 @@
-/* 法令集 law-render.js 1.0.8　sympos㈱
+/* 法令集 law-render.js 1.0.10　sympos㈱
  * e-Gov 法令API（Version 2）の法令本文（JSON。{tag,attr,children} の木）を、画面の部品にする。
  * ・受け取ったデータは、文字として置くだけにする（innerHTML は使わない）。
  * ・法令のデータは保存しない。版を選ぶ処理も持たない（日付を指定しないで受け取った版だけを扱う）。
@@ -163,6 +163,7 @@ var JLR = (function () {
   // 文の後ろに続くもの（号・表など）
   function rest(host, parent, ctx, idBase, skip, top) {
     var ol = null, list = kids(parent), i, c;
+    prepItems(parent);
     for (i = 0; i < list.length; i++) {
       c = list[i];
       if (isStr(c) || skip.indexOf(c.tag) >= 0) continue;
@@ -170,14 +171,47 @@ var JLR = (function () {
       else { ol = null; block(host, c, ctx); }
     }
   }
+  /* ---------- 号の番号（「123」の表示のとき） ----------
+   * 規則集と同じ決まり：行頭の号の番号（一、二、三…）を、丸数字（①、②、③…）にする。
+   * ①は20までしか安心して使えないので、21号以上まである並びでは、その並びだけ全部を算用数字にしてそろえる。
+   * 号の枝番（二の二）は「②の２」。イ・ロ・ハ、（１）などの細分と、数字として読めない番号（「二から四まで」など）は、
+   * 原文のままにする。「123」を押していないときは、何も変えない（原文の表記）。
+   * 変えるのは画面とコピーの文字だけ。号の id・URL（…-p2-3）・引用の書き方（２号）は変えない。 */
+  var CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+  var KNUM = /^[〇一二三四五六七八九十百千]+$/;
+  var itemTops = new WeakMap(), prepped = new WeakSet();
+  // 号の番号を読む → { n: 号の数字, tail: 枝番の並び }。数字として読めないときは null
+  function itemNo(title) {
+    var parts = String(title == null ? "" : title).replace(/[\s\u3000]/g, "").split("の"), n;
+    if (!parts[0] || !parts.every(function (p) { return KNUM.test(p); })) return null;
+    n = JSA.kanjiToNumber(parts[0]);
+    return n >= 1 ? { n: n, tail: parts.slice(1) } : null;
+  }
+  // 同じ並び（同じ項・同じ条のすぐ下に並ぶ号）の中で、いちばん大きい号の数字を、号ごとに控える
+  function prepItems(node) {
+    if (!node || isStr(node) || prepped.has(node)) return;
+    prepped.add(node);
+    var list = kids(node), top = 0, i, t;
+    for (i = 0; i < list.length; i++) if (!isStr(list[i]) && list[i].tag === "Item") { t = itemNo(plain(child(list[i], "ItemTitle") || "")); if (t && t.n > top) top = t.n; }
+    for (i = 0; i < list.length; i++) if (!isStr(list[i])) { if (list[i].tag === "Item") itemTops.set(list[i], top); prepItems(list[i]); }
+  }
+  // 号の番号として出す文字。numeral が真のときだけ、丸数字（又は算用数字）にする
+  function itemMark(it, numeral) {
+    var title = plain(child(it, it.tag + "Title") || ""), t, top;
+    if (!numeral || it.tag !== "Item" || !(t = itemNo(title))) return title;
+    top = itemTops.has(it) ? itemTops.get(it) : t.n;
+    return (top <= CIRCLED.length ? CIRCLED.charAt(t.n - 1) : fw(t.n)) + t.tail.map(function (b) { return "の" + fw(JSA.kanjiToNumber(b)); }).join("");
+  }
   function item(ol, it, ctx, idBase, top) {
-    var li = el(ol, "li");
+    var li = el(ol, "li"), raw, mark, mk;
     // 号の枝番（二の二）は「2_2」、号の細分（イ・ロ）は「-」でつなぐ（id が重ならないようにする）
     var num = String((it.attr && it.attr.Num) || "").replace(/:/g, "to").replace(/[^0-9_to]/g, "");   // 「2:4」は「二から四まで　削除」
     var id = idBase && num ? idBase + "-" + num : "";
     if (id) li.id = id;
     if (top && /^\d+(_\d+)*$/.test(num)) li.dataset.item = num;
-    el(li, "span", "mk", plain(child(it, it.tag + "Title") || ""));
+    raw = plain(child(it, it.tag + "Title") || ""); mark = itemMark(it, ctx.numeral);
+    mk = el(li, "span", "mk", mark);
+    if (mark !== raw) mk.title = "原文の表記は「" + raw + "」です（「123」の表示では、号の番号を丸数字にしています）。";
     var s = child(it, it.tag + "Sentence"), tx = el(li, "span", "tx");
     if (s) sentence(tx, s, ctx);
     rest(li, it, ctx, id, [it.tag + "Title", it.tag + "Sentence"], false);
@@ -194,6 +228,7 @@ var JLR = (function () {
     host.replaceChildren();
     var n = a.node, list = kids(n), paras = paragraphsOf(n), numbered = hasNumbers(paras), head, no, cap, i, c, pn;
     ctx = Object.assign({}, ctx, { numbered: false });
+    prepItems(n);
     if (ctx.alias && a.key) el(host, "span", "anchor-alias").id = "Mp-At_" + a.key;
     if (ctx.tools) ctx.tools(host, a);
     // 条名の後ろに見出しを並べる（「第一条（趣旨）」）。本文は次の行から
@@ -249,6 +284,7 @@ var JLR = (function () {
     if (isStr(n)) { if (n.trim()) el(host, "p", "para", conv(ctx, n)); return; }
     if (!n || !n.tag) return;
     var d, p, l, last, list = kids(n);
+    prepItems(n);
     if (ITEM.test(n.tag)) {
       last = host.lastElementChild;
       item(last && last.matches("ol.items") ? last : el(host, "ol", "items"), n, ctx, "", false);
@@ -301,13 +337,15 @@ var JLR = (function () {
     });
   }
   // 項の本文（号・表を含む）を、行の配列にする。label は項番号（付けないときは ""）
-  function paraLines(p, label, cv) {
+  // numeral が真のとき（「123」の表示）は、号の番号を画面と同じ丸数字にする
+  function paraLines(p, label, cv, numeral) {
     var out = [(label ? label + "　" : "") + cv(textOf(child(p, "ParagraphSentence")))];
+    prepItems(p);
     (function walk(parent, depth) {
       kids(parent).forEach(function (c) {
         if (isStr(c)) return;
         if (ITEM.test(c.tag)) {
-          out.push("　".repeat(depth) + plain(child(c, c.tag + "Title") || "") + "　" + cv(textOf(child(c, c.tag + "Sentence"))));
+          out.push("　".repeat(depth) + itemMark(c, numeral) + "　" + cv(textOf(child(c, c.tag + "Sentence"))));
           walk(c, depth + 1);
         } else if (c.tag === "TableStruct" || c.tag === "Table") tableLines(c, out, depth, cv);
       });
