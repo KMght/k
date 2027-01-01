@@ -1,4 +1,4 @@
-/* 法令集 law.css 1.0.11　sympos㈱
+/* 法令集 law.css 1.0.12　sympos㈱
    見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
@@ -76,6 +76,13 @@ padding:.3rem .6rem;width:16rem;max-width:100%}
 .pick .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-size:1rem;line-height:1.5;
 color:var(--accent);font-weight:700;overflow-wrap:anywhere}
 .pick a.open{text-decoration:none}
+.tray .fav-h{font-family:var(--gothic);font-size:.8rem;font-weight:700;color:var(--sub);margin:.9rem 0 0}
+/* 目次の上の「お気に入りの条」（規則のページの分は fav.js に同じ定義がある） */
+.toc-fav{position:sticky;top:0;z-index:1;max-height:min(11rem,35vh);overflow-y:auto;background:var(--paper);
+padding:.3rem 0 .5rem;margin:0 0 .8rem;border-bottom:1px solid var(--rule)}
+.toc-fav[hidden]{display:none}
+.toc .toc-fav h2{color:#9a5b00;margin:0 0 .2rem}
+.toc .toc-fav a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick .open:hover{text-decoration:underline}
 .pick .sub{display:inline-block;width:100%;font-size:.74rem;font-weight:400;color:var(--sub);margin-top:.12rem}
 .pick .mini{background:none;border:1px solid var(--rule);border-radius:2px;font-size:.7rem;
