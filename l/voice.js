@@ -1,6 +1,8 @@
-/* 音声入力　voice.js 1.3.0　sympos㈱
-   サイトのトップ・法令集・規則集のトップの検索窓で共通に使う。聞き取った文字を検索窓に入れるだけで、検索はしない。
-   JSAVoice.draw(置き場所, { close: 閉じる, onText: 聞き取った文字を受け取る }) → 止める関数 */
+/* 音声入力　voice.js 1.4.0　sympos㈱
+   サイトのトップ・法令集・規則集の検索窓で共通に使う。マイクのボタンを押すと、すぐに聞き取りを始める。
+   聞き取った文字は話している間も検索窓に入れ、声が止まって少しすると、そのまま検索する。
+   聞き取れないときは、どこで止まったか（マイク・声・認識サービス）を言う。
+   JSAVoice.draw(置き場所, { close: 閉じる, onText: 聞き取った文字を受け取る, onDone: 話し終わった, local: 端末内だけにするか, setLocal: その設定を残す }) → 止める関数 */
 "use strict";
 var JSAVoice = (function () {
   function el(p, tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; p.appendChild(e); return e; }
@@ -13,72 +15,138 @@ var JSAVoice = (function () {
       .replace(/([0-9一二三四五六七八九十百千〇])(?:場|上|じょう)(?=の|第|[0-9一二三四五六七八九十百千]|$)/g, "$1条")
       .replace(/([0-9一二三四五六七八九十百千〇])(?:こう|校|稿|口)$/, "$1項");
   }
+  // 声が止まってから検索するまでの時間。条・項まで言い終わっていれば短く、法令名だけのときは、続きを言うかもしれないので長く待つ
+  function pause(t) { return /[0-9一二三四五六七八九十百千〇](?:条|項|号)(?:の[0-9一二三四五六七八九十]+)?$/.test(t) ? 1300 : 2500; }
+  var MIC = "Windows の「設定 ＞ システム ＞ サウンド ＞ 入力」で、使うマイクが選ばれているか、消音になっていないかを確かめてください。";
+  var ERR = {
+    "not-allowed": "マイクを使えません。アドレス欄の左のアイコンで「マイク」を許可してください。許可してあるときは、Windows の「設定 ＞ プライバシーとセキュリティ ＞ マイク」で、ブラウザーに許可してください。",
+    "service-not-allowed": "このブラウザーでは、音声認識を使えません。Chrome か Edge で開いてください。",
+    "no-speech": "声を聞き取れませんでした。" + MIC,
+    "audio-capture": "マイクが見つかりません。" + MIC,
+    "network": "音声認識のサービスにつながりません。通信と、セキュリティソフトの設定を確かめてください。",
+    "language-not-supported": "このブラウザーは、日本語の音声認識に対応していません。Chrome で開いてください。"
+  };
+
   function draw(host, opt) {
-    var closeTray = opt.close;
-    var Engine = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var h = el(host, "div", "tray-head");
+    var Engine = window.SpeechRecognition || window.webkitSpeechRecognition, h = el(host, "div", "tray-head");
     el(h, "strong", null, "音声入力");
     if (!Engine) {
-      el(h, "span", "sp"); btn(h, "btn", "閉じる", closeTray);
+      el(h, "span", "sp"); btn(h, "btn", "閉じる", opt.close);
       el(host, "p", "note", "このブラウザーは、音声入力に対応していません。手で入力してください。");
       return function () {};
     }
-    var opts = { langs: ["ja-JP"], processLocally: true }, rec = null;
-    var canLocal = "processLocally" in Engine.prototype;
-    if (canLocal) btn(h, "btn", "端末内で開始", function () { start(true); });
-    btn(h, "btn", "通常認識で開始", function () { start(false); });
-    var bStop = btn(h, "btn", "止める", function () { if (rec) { try { rec.stop(); } catch (e) {} } });
-    var bAdd = btn(h, "btn", "日本語パックを追加", install);
-    bStop.hidden = true; bAdd.hidden = true;
-    el(h, "span", "sp"); btn(h, "btn", "閉じる", closeTray);
-    var out = el(host, "div", "heard");
+    var langs = { langs: ["ja-JP"], processLocally: true }, canLocal = "processLocally" in Engine.prototype, local = canLocal && !!opt.local;
+    var rec = null, said = "", timer = 0, watch = 0, closing = false, dead = false, turn = 0;
+    var out = el(h, "span", "heard");
     out.setAttribute("role", "status");
-    el(host, "p", "note", "法令名と条番号を話してください（例「民法 709条」）。聞き取った文字が検索窓に入ります。確かめてから「検索」を押してください。");
-    el(host, "p", "note", "通常認識では、音声が外部の認識サービスに送られることがあります。機密事項や個人名を話さず、周囲の会話にも注意してください。端末内認識は、ブラウザーと日本語の認識環境が対応しているときだけ使えます。このページは、音声を保存しません。");
-    var ERR = { "not-allowed": "ブラウザーのマイクの使用を許可してください。", "service-not-allowed": "この環境では、認識サービスを利用できません。",
-      "no-speech": "声を聞き取れませんでした。", "audio-capture": "マイクが見つかりません。", "network": "音声認識の通信に失敗しました。",
-      "language-not-supported": "日本語の認識環境がありません。" };
-    function install() {
-      bAdd.disabled = true; out.textContent = "日本語パックを追加しています…";
-      Promise.resolve().then(function () { return Engine.install(opts); }).then(function (ok) {
-        out.textContent = ok ? "追加しました。「端末内で開始」を押してください。" : "追加できませんでした。";
-        bAdd.hidden = !!ok; bAdd.disabled = false;
-      }, function () { out.textContent = "追加できませんでした。"; bAdd.disabled = false; });
+    el(h, "span", "sp");
+    var bStop = btn(h, "btn", "止める", function () { quit(); out.textContent = "止めました。"; idle(); });
+    var bAgain = btn(h, "btn go", "もう一度話す", function () { start(); }), bAdd = btn(h, "btn", "日本語パックを追加", install);
+    btn(h, "btn", "閉じる", opt.close);
+    bAdd.hidden = true;
+    if (canLocal) {
+      var lb = el(host, "label", "note voice-local"), ck = el(lb, "input");
+      ck.type = "checkbox"; ck.checked = local;
+      lb.append("音声を外部に送らず、この端末の中だけで認識する（日本語パックが要ります）");
+      ck.addEventListener("change", function () { local = ck.checked; if (opt.setLocal) opt.setLocal(local); quit(); start(); });
     }
-    function go(onDevice) {
-      var r;
+    el(host, "p", "note", "法令名・規則名と条番号を話してください（例「民法709条」）。話し終わって少しすると、自動で検索します。音声は、ブラウザーの会社の認識サービスに送られることがあります。機密事項や個人名を話さず、周囲の会話にも注意してください。このサイトは、音声を保存しません。");
+
+    function idle() { bStop.hidden = true; bAgain.hidden = false; }
+    function quit() {   // 聞き取りをやめる（検索もしない）
+      var r = rec;
+      turn++; rec = null; closing = false; clearTimeout(timer); clearTimeout(watch);
+      if (r) { try { r.abort(); } catch (e) {} }
+    }
+    function fail(text, code) { quit(); out.textContent = text + (code ? "（" + code + "）" : ""); idle(); }
+    function finish() { var t = said; quit(); idle(); if (t && !dead) opt.onDone(t); }
+    // 声が止まったときの区切り：認識を締めくくらせ、最後の文字を受け取ってから検索する
+    function wrapUp() {
+      if (!rec || closing) { finish(); return; }
+      closing = true;
+      try { rec.stop(); } catch (e) {}
+      timer = setTimeout(finish, 1000);
+    }
+    function install() {
+      var my = turn;
+      bAdd.disabled = true; out.textContent = "日本語パックを追加しています…";
+      Promise.resolve().then(function () { return Engine.install(langs); }).then(function (ok) { return !!ok; }, function () { return false; }).then(function (ok) {
+        bAdd.disabled = false;
+        if (dead || my !== turn) return;
+        bAdd.hidden = ok;
+        if (ok) start(); else out.textContent = "日本語パックを追加できませんでした。";
+      });
+    }
+    function listen(onDevice, retried) {
+      var r, my = ++turn, stage = 0;   // stage　0：応答なし　1：始まった　2：音が届いた　3：声と分かった
+      function mine() { return !dead && my === turn; }
+      function up(n) { return function () { if (mine()) stage = Math.max(stage, n); }; }
       try {
         r = new Engine();
         if (onDevice) { r.processLocally = true; if (!r.processLocally) throw Error(); }
-      } catch (e) { out.textContent = "この環境では、端末内認識を利用できません。"; return; }
-      r.lang = "ja-JP"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
+      } catch (e) { fail("この環境では、端末の中だけの認識を使えません。下のチェックを外してください。"); return; }
+      r.lang = "ja-JP"; r.interimResults = true; r.maxAlternatives = 1;
+      r.continuous = !/Android/.test(navigator.userAgent);   // 途中の短い間（「民法…709条」）で切らない。Android では同じ文字が重なるので使わない
+      r.onstart = up(1); r.onaudiostart = up(1); r.onsoundstart = up(2); r.onspeechstart = up(3);
       r.onresult = function (e) {
-        var s = "", i;
+        var s = "", i, t;
+        if (!mine()) return;
         for (i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
-        var t = spoken(s);
-        if (t) { opt.onText(t.slice(0, 300)); out.textContent = "聞き取り：" + t; }
+        t = spoken(s).slice(0, 300);
+        if (!t) return;
+        clearTimeout(watch);
+        if (t !== said) { said = t; opt.onText(t); }
+        out.textContent = "聞き取り：" + t;
+        if (!closing) { clearTimeout(timer); timer = setTimeout(wrapUp, pause(t)); }
       };
-      r.onerror = function (e) { out.textContent = ERR[e.error] || "音声入力に失敗しました。"; };
+      r.onerror = function (e) {
+        if (!mine() || said) return;      // 文字が取れた後の知らせは、気にしない（onend で検索する）
+        var c = String(e.error || "");
+        // 外の認識サービスが使えないときは、端末の中の認識に切り替えてみる
+        if (!onDevice && !retried && canLocal && /^(?:network|service-not-allowed|language-not-supported)$/.test(c) && typeof Engine.available === "function") {
+          out.textContent = "別の方法で試しています…";
+          Promise.resolve().then(function () { return Engine.available(langs); }).then(function (s) { return s === "available"; }, function () { return false; }).then(function (ok) {
+            if (!mine()) return;
+            if (ok) { listen(true, true); return; }
+            fail(ERR[c], c);
+          });
+          rec = null; r.onend = null; clearTimeout(watch);
+          return;
+        }
+        fail(ERR[c] || "音声入力に失敗しました。もう一度お試しください。", c || "理由の知らせなし");
+      };
       r.onend = function () {
-        rec = null; bStop.hidden = true;
-        if (/^聞き取り：/.test(out.textContent)) out.textContent += "　／　確かめてから「検索」を押してください。";
-        else if (out.textContent === "聞き取り中…") out.textContent = "声を聞き取れませんでした。";
+        if (!mine()) return;
+        rec = null;
+        if (!said) { fail(stage < 2 ? "マイクの音が届きませんでした。" + MIC : "音は届きましたが、言葉として聞き取れませんでした。もう一度、はっきり話してください。"); return; }
+        if (closing) { finish(); return; }
+        // 認識が先に終わったとき：待ち時間の残りを待たずに、少しだけ置いて検索する
+        clearTimeout(timer); timer = setTimeout(finish, 600);
       };
-      try { r.start(); rec = r; bStop.hidden = false; out.textContent = "聞き取り中…"; }
-      catch (e) { out.textContent = "音声入力を始められませんでした。"; }
+      try { r.start(); } catch (e) { fail("音声入力を始められませんでした。", e && e.name); return; }
+      rec = r; bStop.hidden = false; bAgain.hidden = true;
+      out.textContent = "聞き取り中…　話してください";
+      // いつまでも何も起きないとき
+      watch = setTimeout(function () {
+        if (!mine() || said) return;
+        fail(stage === 0 ? "ブラウザーの音声認識が応答しません。ブラウザーの画面を全部閉じ、開き直してから、もう一度お試しください。" : stage === 1 ? "マイクの音が届きません。" + MIC : "音は届いていますが、文字になりません。通信の状態を確かめて、もう一度お試しください。", "応答なし" + stage);
+      }, 12000);
     }
-    function start(onDevice) {
-      if (rec) return;
-      if (!onDevice || typeof Engine.available !== "function") { go(onDevice); return; }
-      out.textContent = "日本語の対応状況を確かめています…";
-      Promise.resolve().then(function () { return Engine.available(opts); }).then(function (state) {
-        if (state === "available") { go(true); return; }
-        if (state === "downloadable") { out.textContent = "端末内認識には、日本語パックの追加が要ります。"; bAdd.hidden = typeof Engine.install !== "function"; }
-        else if (state === "downloading") out.textContent = "日本語パックを準備中です。しばらくしてから、もう一度お試しください。";
-        else out.textContent = "この環境では、日本語の端末内認識を利用できません。";
-      }, function () { go(true); });
+    function start() {
+      quit(); said = ""; bAdd.hidden = true;
+      if (!local || typeof Engine.available !== "function") { listen(local); return; }
+      var my = turn;
+      bStop.hidden = true; bAgain.hidden = true; out.textContent = "日本語の対応状況を確かめています…";
+      Promise.resolve().then(function () { return Engine.available(langs); }).then(function (s) { return s; }, function () { return "available"; }).then(function (s) {
+        if (dead || my !== turn) return;
+        if (s === "available") { listen(true); return; }
+        if (s === "downloadable") { fail("端末の中だけで認識するには、日本語パックの追加が要ります。"); bAdd.hidden = typeof Engine.install !== "function"; }
+        else if (s === "downloading") fail("日本語パックを準備中です。しばらくしてから、もう一度お試しください。");
+        else fail("この環境では、日本語の端末内の認識を使えません。下のチェックを外してください。");
+      });
     }
-    return function () { if (rec) { try { rec.abort(); } catch (e) {} rec = null; } };
+    start();
+    return function () { dead = true; quit(); };
   }
   return { draw: draw };
 })();

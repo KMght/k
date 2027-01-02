@@ -1,4 +1,4 @@
-/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.3.0　sympos㈱
+/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.4.0　sympos㈱
    ・上の帯を、法令集と同じ並びに組み直す。1段目：検索窓・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・123・かっこ内省略
      2段目：切替・非公式・「この規則の本文を検索」・今の位置（動きは bar.js。法令集と共通）
    ・条の左：☆登録・引用・本文・リンク・原本　　項の右クリック、項番号のクリック：その項の引用・本文・リンクのコピー
@@ -27,7 +27,7 @@ var JSARule = (function () {
     }
     head.id = "top"; head.classList.add("law"); head.querySelector(".law-title").title = NAME;
     // 1段目
-    var form = el(null, "form", "search-box"), jq = el(form, "input"), go = el(form, "button", "btn go", "検索"), mic = tool("b-voice", "", "音声入力"), omit = tool("omit", "かっこ内省略", "本文のかっこ書きを（...）にする");
+    var form = el(null, "form", "search-box"), jq = el(form, "input"), go = el(form, "button", "btn go", "検索"), mic = tool("b-voice", "", "音声入力（押すとすぐに聞き取り、話し終わると検索します）"), omit = tool("omit", "かっこ内省略", "本文のかっこ書きを（...）にする");
     form.id = "jump"; form.setAttribute("role", "search"); go.type = "submit";
     jq.type = "search"; jq.id = "jump-q"; jq.maxLength = 300; jq.autocomplete = "off"; jq.placeholder = "例　53条、2項、民法709条"; jq.setAttribute("aria-label", "法令名・規則名と条番号");
     mic.classList.add("mic"); mic.setAttribute("aria-label", "音声入力");

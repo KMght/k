@@ -1,4 +1,4 @@
-/* 上の帯の部品　bar.js 1.3.0　sympos㈱
+/* 上の帯の部品　bar.js 1.4.0　sympos㈱
  * 検索窓（法令名・規則名と条番号）・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・コピーのメニューを、
  * 法令集（law.js）・規則のページ（rule.js）・サイトのトップと規則集のトップ（top.js）で共通に使う。
  * 画面ごとの違いは、呼ぶ側が渡す：
@@ -319,8 +319,16 @@ var JSABar = function (o) {
     filter.focus({ preventScroll: true });
   }
   function drawVoice(host) {
-    var stop = JSAVoice.draw(host, { close: closeTray, onText: function (s) { input.value = s; dirty = true; serial++; } });
-    stopVoice = function () { stopVoice = null; stop(); };
+    // 検索窓に移ってから聞き取る（指で触る画面では、文字盤が出て隠れるので移らない）
+    var box = input.closest(".search-box"), stop;
+    if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) { input.focus({ preventScroll: true }); input.select(); }
+    box.classList.add("listening");
+    stop = JSAVoice.draw(host, {
+      close: closeTray, local: store.get("voiceLocal", false) === true, setLocal: function (v) { store.set("voiceLocal", v); },
+      onText: function (s) { input.value = s; dirty = true; serial++; },
+      onDone: function (s) { search(s); }
+    });
+    stopVoice = function () { stopVoice = null; box.classList.remove("listening"); stop(); };
   }
 
   /* ---------- 法令名から法令IDを探す ---------- */
@@ -440,7 +448,8 @@ var JSABar = function (o) {
   /* ---------- 操作のつなぎ込み ---------- */
 
   $("jump").addEventListener("submit", function (e) { e.preventDefault(); search(input.value); });
-  input.addEventListener("input", function () { dirty = true; serial++; });
+  // 聞き取りの途中で手で打ち始めたら、音声入力をやめる（打った文字を上書きしない）
+  input.addEventListener("input", function () { dirty = true; serial++; if (trayMode === "voice") closeTray(); });
   Object.keys(TRAYS).forEach(function (k) { $(TRAYS[k]).addEventListener("click", function () { openTray(k); }); });
   document.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target)) hideMenu(); }, true);
   // 画面を動かしたらメニューを閉じる（動いていないスクロールの知らせでは閉じない）
