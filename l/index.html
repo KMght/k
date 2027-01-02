@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://laws.e-gov.go.jp; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>【非公式】法令集</title>
+<link rel="stylesheet" href="law.css?v=1.0.15">
+</head>
+<body>
+<header class="top" id="top">
+  <div class="top-inner">
+    <button type="button" class="btn toc-open" id="toc-open" hidden>目次</button>
+    <h1 class="law-title" id="law-title">【非公式】法令集</h1>
+    <span class="law-number" id="law-number">e-Gov法令検索の法令を表示</span>
+    <div class="top-tools">
+      <form class="search-box" id="jump" role="search">
+        <input type="search" id="q" maxlength="300" autocomplete="off"
+          placeholder="例　民法709条、民訴規則53条" aria-label="法令名・規則名と条番号">
+        <button type="submit" class="btn go">検索</button>
+      </form>
+      <button type="button" class="btn" id="b-fav" aria-expanded="false" title="お気に入りに登録した法令・規則。開いている法令の、登録した条も出ます">お気に入り</button>
+      <button type="button" class="btn" id="b-recent" aria-expanded="false" title="直近の検索（最大30件）">履歴</button>
+      <button type="button" class="btn" id="b-quick" aria-expanded="false" title="主要100法令から選ぶ">六法</button>
+      <button type="button" class="btn" id="b-rules" aria-expanded="false" title="最高裁判所規則集から選ぶ">規則集</button>
+      <button type="button" class="btn mic" id="b-voice" aria-expanded="false" title="音声入力" aria-label="音声入力"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6"/></svg></button>
+      <button type="button" class="btn" id="numeral" aria-pressed="false" title="条番号や数量の漢数字を算用数字に、号の番号（一、二…）を丸数字（①、②…）に置き換えて表示する">123</button>
+      <button type="button" class="btn" id="omit" aria-pressed="false" title="本文のかっこ書きを（...）にする">かっこ内省略</button>
+    </div>
+  </div>
+  <div class="crumb crumb-row">
+    <span class="crumb-links">
+    <a class="home-link" href="index.html" id="home-link" title="法令集のトップに戻ります">← 法令集トップ</a>
+    <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）を開きます">規則集トップ</a>
+    <a class="unofficial-badge" href="#" id="badge" title="国・裁判所の公式ページではありません。正確な内容は e-Gov法令検索で確認してください。">非公式</a>
+    </span>
+    <span id="crumb"></span>
+    <span class="msg" id="msg" role="status" aria-live="polite"></span>
+    <div class="find" id="findbox" role="search" aria-label="この法令の本則を検索" hidden>
+      <label for="find" title="いま開いている法令の本則の中から、語を探します。法令名や条番号で条を開くときは、上の検索窓を使います。">この法令の本則を検索</label>
+      <input type="search" id="find" maxlength="200" autocomplete="off" placeholder="探す語（例　期日）" title="いま開いている法令の本則の中から、語を探します。数字だけ、又は「281条」「3条の2」「281条2項」と入れると、その条に移ります。空白で区切ると、複数の語を探します（語ごとに色が変わります）。&quot;…&quot; で囲むと、空白を含む1語として探します（数字を語として探すときも、&quot;281&quot; のように囲みます）。">
+      <span class="n" id="find-n"></span>
+      <button type="button" class="btn" id="find-prev" title="前の該当する条">前</button>
+      <button type="button" class="btn" id="find-next" title="次の該当する条">次</button>
+    </div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="tray" id="tray" hidden></div>
+</header>
+<div class="wrap single" id="wrap">
+  <nav class="toc" id="toc" aria-label="目次" hidden>
+    <div class="toc-fav" id="toc-fav" hidden></div>
+    <h2>目次</h2>
+    <div id="toc-list"></div>
+  </nav>
+  <main class="doc" id="main">
+    <section class="home" id="home">
+      <p class="lead" id="lead">検索窓に法令名（略称も可）と条番号を入れると、その条文が開きます。下の一覧から法令名を選んで開くこともできます。条ごとにリンクを張れます。依頼者名や事件の事情は入力しないでください。
+<span class="lead-note"><span class="lead-mark">（注）</span><span class="lead-body">
+<span>このサイトは、sympos㈱が、PDF編集ソフト「<a href="https://sympospdf.com/" target="_blank" rel="noopener noreferrer">symposPDF</a>」の条文自動リンク機能のために作り、公開しているものです。<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の資料です。国が作成・確認したものではありません。</span>
+<span>条文は、開くたびに e-Gov から読み込みます。表示するのは、e-Gov が標準で返す版（通常は現行版）です。過去の版や未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。</span>
+<span>条文の正確な内容は、各条の「e-Gov」から e-Gov法令検索を開いて、ご確認ください。</span>
+</span></span></p>
+      <nav class="catnav" id="catnav" aria-label="分野"></nav>
+      <div class="filter">
+        <input type="search" id="hf" placeholder="法律名・略称でしぼり込む" aria-label="法律名・略称でしぼり込む">
+        <button type="button" class="btn" id="h-reset">頻度をリセット</button>
+        <span class="hint">主要100法令です。この端末でよく検索する法律を、分野の中で上に表示します。一覧にない法令は、上の検索窓に法令名を入れてください</span>
+      </div>
+      <div class="ex" id="examples"><span class="hint">入れ方の例</span></div>
+      <div id="home-fav"></div>
+      <div id="home-recent"></div>
+      <div id="home-quick"></div>
+      <section class="cat" id="howto">
+        <h2>使い方</h2>
+        <ul class="plain">
+          <li>「借地借家法38条」「民法423条の2」「民訴255」「民訴規則2条2項」のように入れます。法令名だけなら、その法令の先頭を開きます。最高裁判所規則は、同じ検索窓から規則集のページを開きます。</li>
+          <li>法令を開いているときは、法令名を省いて「38条2項」「2項」と入れられます。</li>
+          <li>各条の「引用」は「借地借家法３８条」の形で、「本文」は条の本文を、「リンク」はこの画面の条へのリンクをコピーします。項や号の上で右クリック（又は項番号をクリック）すると、その項の引用・本文・リンクをコピーできます。</li>
+          <li>よく見る法令と条は、お気に入りに登録できます。条の左の「☆登録」で条を、法令名の下の「☆ お気に入りに登録」で法令を登録します。もう一度押すと外れます。条を登録すると、その法令も登録されます。一覧（このトップと、画面上部の「お気に入り」）に並ぶのは法令と規則だけで、登録した条は、その法令を開いたときに、目次の上に出ます。規則集の規則と条も、規則のページの同じボタンで登録でき、同じ一覧に並びます。法令を外すと、登録した条も一緒に外れます。登録は、この端末のこのブラウザーにだけ残ります。ブラウザーの閲覧データを消すと消え、ほかの端末には引き継がれません。</li>
+          <li>Ctrl+Shift+C で今読んでいる条の本文を、Ctrl+Shift+L でリンクをコピーします（ブラウザーによっては使えません）。「/」で検索窓に移ります。</li>
+          <li>下線の付いた「第３０条」「前項」などを押すと、参照先へ移動します。ブラウザーの「戻る」で戻れます。</li>
+          <li>法令を開いているときは、検索の欄が2つあります。上の段の検索窓は、法令名と条番号で条を開くためのものです。その下の段の右にある「この法令の本則を検索」は、開いている法令の本文から語を探すためのものです。</li>
+          <li>「この法令の本則を検索」に語を入れると、その語のある条だけが目次に残り、語に色が付きます。［前］［次］で、該当する条を順に移ります。空白で区切って複数の語を入れると、全部の語がある条を探し、語ごとに少しずつ違う色を付けます。"口頭 弁論" のように " で囲むと、空白を含めて1語として探します。</li>
+          <li>どちらの欄でも、数字だけ、又は「281条」「3条の2」「281条2項」と入れると、開いている法令のその条に移ります。「この法令の本則を検索」で数字を語として探すときは、"281" のように " で囲みます。その条が本則にないときは、語として探します。</li>
+          <li>「123」は漢数字を算用数字に、号の番号（一、二、三…）を丸数字（①、②、③…）に、「かっこ内省略」は括弧書きを「（...）」に置き換えます。号が21以上まで並ぶ所では、その並びの号を、丸数字ではなく算用数字にします。号の枝番（二の二）は「②の２」とし、イ・ロ・ハなどの細分は変えません。読みやすくするための表示で、原文の表記ではありません。括弧書きには例外や適用範囲が含まれます。引用の前に、必ず全文を確認してください。</li>
+          <li>条の見出しは、条名の後ろに「第一条（趣旨）」の形で並べます。第2項以下に項番号がある条では、第1項の頭にも「１」を付けます（原文では、第1項に番号は書かれません）。項番号がなければ、1項だけの条です。</li>
+          <li>項番号のない法令（日本国憲法、刑事訴訟法など）でも、ほかの法令と同じ形の項番号（１、２、３…）を付けて表示します。原文にはない、便宜の番号です（e-Gov の画面では、第2項以下に丸数字の②、③…が付きます）。</li>
+          <li>法令名の下に「英訳」があるときは、押すと、日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを別のウィンドウで開きます。主要100法令のうち英訳が公開されている84法令と、最高裁判所規則11件に付けています（2026年12月31日に調べた対応です）。「TOP画面から操作してください」という案内が出たときは、その案内から TOP を開いた後で、もう一度「英訳」を押してください。開くのは法令の先頭で、条の位置は合わせません。翻訳は正文ではなく、最終改正版でないものも含まれます。法令の一部だけの訳もあります。</li>
+        </ul>
+      </section>
+      <aside class="notes" id="about"><p>このサイトについて</p><ul><li class="op">sympos㈱が作成・公開している非公式の資料です。国その他の公的機関とは関係がありません。</li><li class="contact">誤りのご指摘・ご連絡は、<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（このサイトの連絡用の掲示板）</a>へお願いします。書き込むには GitHub のアカウントが必要で、書き込んだ内容は公開されます。</li><li>出典：<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>の法令データ・法令APIを、sympos㈱が加工して表示しています。内容の正確性・完全性・最新性は保証しません。</li><li>「英訳」は、<a href="https://www.japaneselawtranslation.go.jp/" target="_blank" rel="noopener noreferrer">日本法令外国語訳データベース</a>（法務省）のページへのリンクです。英訳は、このサイトに置いていません。</li><li>このサイトは、法令の本文を保存していません。お気に入り、履歴、検索の回数、表示の設定は、この端末のブラウザーにだけ保存します。解析用のサービスや広告は使っていません。</li></ul></aside>
+      <div class="foot">法令集 1.0.15</div>
+    </section>
+    <section id="view" hidden>
+      <div class="doc-head">
+        <h1 id="h-title"></h1>
+        <div class="meta" id="h-meta"></div>
+      </div>
+      <aside class="unofficial" id="unofficial" aria-label="このページについての注意">
+        <p><strong>【非公式】</strong>このページは、sympos㈱が、e-Gov法令検索（デジタル庁）の法令APIから取得した法令データを、利用者のブラウザーの中で加工して表示する<strong>非公式</strong>の資料です。国が作成・確認したものではありません。</p>
+        <p>表示しているのは、開いた時点で e-Gov の法令APIが返した版です。過去の版・未施行の改正は表示しません。別表・様式・図は、正しく表示できないことがあります。<strong>正確な内容は、必ず <a id="egov-top" href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a> で確認してください。</strong>各条の「e-Gov」から、同じ条を開けます。</p>
+        <p>画面上部の「123」「かっこ内省略」は、読みやすくするための表示で、原文の表記ではありません。第1項の頭の「１」と、項番号のない法令（日本国憲法など）の項番号は、原文にはない便宜の番号です。</p>
+      </aside>
+      <div class="page-warning" id="warn" hidden></div>
+      <div class="preview" id="preview" hidden></div>
+      <div id="doc"></div>
+      <p class="loading" id="loading" hidden>読み込み中…</p>
+      <div class="doc-foot">
+        <a class="home-link" href="index.html" id="home-link2">← 法令集トップに戻る</a>
+        <span class="note">非公式の資料です。正確な内容は<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>で確認してください。出典：e-Gov法令検索の法令データを sympos㈱が加工して表示。作成：sympos㈱　／　誤りのご連絡は<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（連絡用の掲示板）</a>へ。</span>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="menu" id="menu" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="egov.js?v=1.0.15"></script>
+<script src="quick-data.js?v=1.0.15"></script>
+<script src="en-data.js?v=1.0.15"></script>
+<script src="rules-snapshot.js?v=1.0.15"></script>
+<script src="law-render.js?v=1.0.15"></script>
+<script src="fav.js?v=1.0.15"></script>
+<script src="law.js?v=1.0.15"></script>
+</body>
+</html>
