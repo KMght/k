@@ -1,4 +1,4 @@
-/* 法令集 law.css 1.0.11　sympos㈱
+/* 法令集 law.css 1.0.15　sympos㈱
    見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
@@ -29,7 +29,7 @@ border-bottom:1px solid var(--rule);font-family:var(--gothic);
 .top-inner{display:flex;align-items:baseline;gap:.5rem .9rem;flex-wrap:wrap;padding:.6rem 1.2rem}
 .law-title{font-size:1.12rem;font-weight:700;letter-spacing:.02em;margin:0}
 .law-number{font-size:.8rem;color:var(--sub);margin-left:.2rem}
-.top-tools{margin-left:auto;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.top-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .search-box{display:flex;align-items:center;gap:.35rem;background:var(--paper);
 border:1px solid var(--rule);border-radius:2px;padding:.2rem .3rem .2rem .5rem;margin:0}
 .search-box:focus-within{border-color:var(--accent)}
@@ -46,6 +46,7 @@ color:var(--ink);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;white-spa
 .crumb{padding:.3rem 1.2rem;border-top:1px solid var(--rule);background:var(--paper);
 font-family:var(--gothic);font-size:.78rem;color:var(--sub);min-height:1.7rem}
 .crumb-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-top:.25rem;padding-bottom:.25rem}
+.crumb-links{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
 .home-link{display:inline-block;background:var(--paper);border:1px solid var(--rule);border-radius:2px;
 color:var(--accent);font-family:var(--gothic);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;
@@ -76,6 +77,13 @@ padding:.3rem .6rem;width:16rem;max-width:100%}
 .pick .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-size:1rem;line-height:1.5;
 color:var(--accent);font-weight:700;overflow-wrap:anywhere}
 .pick a.open{text-decoration:none}
+.tray .fav-h{font-family:var(--gothic);font-size:.8rem;font-weight:700;color:var(--sub);margin:.9rem 0 0}
+/* 目次の上の「お気に入りの条」（規則のページの分は fav.js に同じ定義がある） */
+.toc-fav{position:sticky;top:0;z-index:1;max-height:min(11rem,35vh);overflow-y:auto;background:var(--paper);
+padding:.3rem 0 .5rem;margin:0 0 .8rem;border-bottom:1px solid var(--rule)}
+.toc-fav[hidden]{display:none}
+.toc .toc-fav h2{color:#9a5b00;margin:0 0 .2rem}
+.toc .toc-fav a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick .open:hover{text-decoration:underline}
 .pick .sub{display:inline-block;width:100%;font-size:.74rem;font-weight:400;color:var(--sub);margin-top:.12rem}
 .pick .mini{background:none;border:1px solid var(--rule);border-radius:2px;font-size:.7rem;
@@ -104,7 +112,7 @@ font-family:var(--gothic);font-size:.83rem;line-height:1.65;
 .crumb-row .msg{flex:1 1 6rem;min-width:0;margin-left:0}
 .crumb-row .msg:empty{display:none}
 .top.has-msg #crumb{display:none}
-.find{display:flex;gap:.3rem;align-items:center;flex:0 0 auto;margin-left:auto;min-width:0}
+.find{display:flex;gap:.3rem;align-items:center;flex:0 0 auto;min-width:0}
 .find[hidden]{display:none}
 .find label{font-size:.74rem;font-weight:700;color:var(--accent);white-space:nowrap}
 .find input{font:inherit;font-size:.8rem;border:1px solid var(--rule);border-radius:2px;padding:.12rem .4rem;width:12rem;background:var(--paper);color:inherit}
@@ -200,7 +208,12 @@ margin-top:4rem;padding-top:1.2rem;display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;
 /* ------------------------------------------ トップ画面（規則集のトップと同じ見た目） */
 .wrap.single .doc{max-width:52em}
 .lead{font-family:var(--gothic);font-size:.85rem;color:var(--sub);margin:0 0 1.2rem;line-height:1.8}
-.lead a{color:var(--accent)}
+.lead a{color:var(--accent);white-space:nowrap}
+.lead-note{display:flex;margin-top:.5rem}
+.lead-mark{flex:none;margin-left:-.5em}
+.lead-body{flex:1;min-width:0}
+.lead-body>span{display:block;text-wrap:pretty}
+.lead-body>span+span{margin-top:.25rem}
 .catnav{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1.4rem;font-family:var(--gothic)}
 .catnav button{display:inline-flex;align-items:baseline;gap:.35rem;background:var(--paper);
 color:var(--ink);border:1px solid var(--rule);border-radius:2px;padding:.3rem .7rem;font-size:.82rem}
@@ -246,6 +259,15 @@ padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:non
 ::highlight(jl-hit-7){background:rgba(128,222,234,.47);color:inherit}
 ::highlight(jl-hit-8){background:rgba(230,238,156,.47);color:inherit}
 .toc-open{display:none}
+/* 広い画面：検索の欄を左に寄せ、本文の左端の位置から始める（法令名が長いときだけ、その後ろ）。
+   法令番号は、残った所に薄く出す（全部は、本文の上の法令名の下にある） */
+@media (min-width:901px){
+.top.law .law-title{min-width:18.9rem}
+.top.law .law-number{order:1;flex:1 1 0;min-width:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.law .crumb-links{min-width:19.2rem}
+.top.law #findbox{order:1}
+.top.law #crumb,.top.law #msg{order:2}
+}
 @media (max-width:900px){
 body{font-size:16px}
 .wrap{grid-template-columns:minmax(0,1fr)}
@@ -255,11 +277,10 @@ z-index:25;box-shadow:0 0 0 100vmax rgba(0,0,0,.25);max-height:none;height:calc(
 .toc-open{display:inline-block}
 .doc{padding:1.4rem 1.1rem 6rem}
 .top-inner{padding:.5rem .7rem}
-.top-tools{margin-left:0}
 .crumb,.tray{padding-left:.7rem;padding-right:.7rem}
 .crumb-row #crumb{flex-basis:100%;order:5}
 .crumb-row .msg{flex-basis:100%;order:5}
-.find{flex:1 1 100%;min-width:0;order:6;margin-left:0}
+.find{flex:1 1 100%;min-width:0;order:6}
 .find input{flex:1 1 6rem;width:auto;min-width:0;font-size:16px}
 .art-tools{visibility:visible;position:static;flex-direction:row;justify-content:flex-end;margin-bottom:.15rem}
 .art-tools button,.art-tools a{border:1px solid var(--rule);border-radius:2px;padding:.1rem .45rem;display:inline-block}

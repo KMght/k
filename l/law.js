@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.11　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.0.15　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -204,38 +204,53 @@
     var art = x.a ? JSA.artKeyFromNum(x.a) : null;
     return x.k === "r" ? Rules.url(x.i, art) : makeHash(x.i, art);
   }
-  function favRows(list) {
-    JSAFav.list().forEach(function (x) {
-      var row = el(list, "div", "pick"), name = JSAFav.label(x), a = el(row, "a", "open", name), sub;
-      a.href = favUrl(x); a.title = name + "を開く";
-      a.addEventListener("click", function (e) {
-        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || x.k !== "l") return;
-        if (location.hash === a.getAttribute("href")) { e.preventDefault(); closeTray(); route(); }
-      });
-      sub = x.a ? x.c.replace(/^（|）$/g, "") : (x.k === "r" ? "最高裁判所規則（全体）" : "法令（全体）");
-      if (sub) el(a, "span", "sub", sub);
-      btn(row, "mini", "外す", function () { favFlip(x); }, name + "を、お気に入りから外す");
+  function favRow(list, x, name, sub) {
+    var row = el(list, "div", "pick"), a = el(row, "a", "open", name), full = JSAFav.label(x), b;
+    a.href = favUrl(x); a.title = full + "を開く";
+    a.addEventListener("click", function (e) {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || x.k !== "l") return;
+      if (location.hash === a.getAttribute("href")) { e.preventDefault(); closeTray(); route(); }
+    });
+    if (sub) el(a, "span", "sub", sub);
+    b = btn(row, "mini", "外す", function () { JSAFav.press(b, x, function () { favFlip(x); }); }, full + "を、お気に入りから外す");
+  }
+  // 一覧に並べるのは、法令と規則だけ（条は、件数だけを添える。条そのものは、その法令を開いたときに出す）
+  function favLaws(list) {
+    JSAFav.laws().forEach(function (x) {
+      var n = JSAFav.arts(x.k, x.i).length;
+      favRow(list, x, JSAFav.label(x), [x.k === "r" ? "最高裁判所規則" : "", n ? "登録した条 " + n + "件" : ""].filter(Boolean).join("　／　"));
     });
   }
-  var FAV_NOTE = "この端末のこのブラウザーにだけ残ります。ブラウザーの閲覧データを消すと、一緒に消えます。";
-  var FAV_HOW = "条の左の「☆登録」、又は法令名の下の「☆ お気に入りに登録」を押すと、ここに並びます。規則集の規則と条も登録できます。";
+  function favToc() {
+    if (cur) JSAFav.tocBox($("toc-fav"), "l", cur.id, favUrl); else $("toc-fav").hidden = true;
+  }
+  var FAV_NOTE = "条は、その法令・規則を開いたときに、目次の上に出ます。登録は、この端末のこのブラウザーにだけ残ります。ブラウザーの閲覧データを消すと、一緒に消えます。";
+  var FAV_HOW = "法令名の下の「☆ お気に入りに登録」、又は条の左の「☆登録」を押すと、その法令がここに並びます。規則集の規則も登録できます。";
   function drawFav(host) {
     host.replaceChildren();
-    var n = JSAFav.list().length, h = el(host, "div", "tray-head"), here;
+    var n = JSAFav.laws().length, h = el(host, "div", "tray-head"), here, mine, list;
     el(h, "strong", null, "お気に入り");
     if (cur && cur.info) {
       here = [favLaw()];
       if (favArt && favArt.art && cur.arts[favArt.idx] === favArt) here.push(favOf(favArt));
       here.forEach(function (x) {
-        var on = JSAFav.has(x);
-        btn(h, "btn fav-here" + (on ? " on" : ""), (on ? "★ " + JSAFav.label(x) + "（登録済み）" : "☆ " + JSAFav.label(x) + "を登録"), function () { favFlip(x); },
+        var on = JSAFav.has(x), b;
+        b = btn(h, "btn fav-here" + (on ? " on" : ""), (on ? "★ " + JSAFav.label(x) + "（登録済み）" : "☆ " + JSAFav.label(x) + "を登録"),
+          function () { JSAFav.press(b, x, function () { favFlip(x); }); },
           JSAFav.label(x) + (on ? "を、お気に入りから外します" : "を、お気に入りに登録します"));
       });
     }
     el(h, "span", "sp");
     if (n) twice(btn(h, "btn", "全部外す"), function () { JSAFav.clear(); });
     btn(h, "btn", "閉じる", closeTray);
-    if (n) favRows(el(host, "div", "picks"));
+    mine = cur && cur.info ? JSAFav.arts("l", cur.id) : [];
+    if (mine.length) {
+      el(host, "p", "fav-h", cur.info.short + "の条（" + mine.length + "件）");
+      list = el(host, "div", "picks fav-arts");
+      mine.forEach(function (x) { favRow(list, x, JSAFav.artLabel(x.a), JSAFav.bare(x)); });
+      el(host, "p", "fav-h", "登録した法令・規則（" + n + "件）");
+    }
+    if (n) favLaws(el(host, "div", "picks fav-laws"));
     el(host, "p", "note", (n ? "" : "まだ登録がありません。" + FAV_HOW) + FAV_NOTE);
   }
   // 登録が変わったとき（ほかのタブ・規則集での登録を含む）：ボタンと一覧を書き直す
@@ -244,6 +259,7 @@
       document.querySelectorAll('#doc [data-act="fav"]').forEach(function (b) { var a = elMap.get(b.closest("article.art")); if (a) JSAFav.paint(b, favOf(a)); });
       if ($("fav-law")) JSAFav.paint($("fav-law"), favLaw());
     }
+    favToc();
     if (trayMode === "fav") drawFav(tray);
     refreshHome();
   });
@@ -252,7 +268,7 @@
   function drawHome() {
     var usage = getUsage(), k = $("hf").value, nav = $("catnav"), host = $("home-quick"), rh = $("home-recent");
     var recent = getRecent(), total = 0, rs, h, note, rl;
-    var fh = $("home-fav"), favs = JSAFav.list().length, fs;
+    var fh = $("home-fav"), favs = JSAFav.laws().length, fs;
     nav.replaceChildren(); host.replaceChildren(); rh.replaceChildren(); fh.replaceChildren();
     function chip(name, n, sec) {
       var b = btn(nav, null, name, function () { sec.scrollIntoView({ block: "start" }); }, name + "の一覧へ");
@@ -262,7 +278,7 @@
       fs = el(fh, "section", "cat"); fs.id = "fav"; h = el(fs, "h2", null, "お気に入り");
       el(h, "span", "count", favs + "件");
       el(fs, "p", "note", (favs ? "" : "まだ登録がありません。" + FAV_HOW) + FAV_NOTE);
-      if (favs) { favRows(el(fs, "div", "picks")); chip("お気に入り", favs, fs); }
+      if (favs) { favLaws(el(fs, "div", "picks")); chip("お気に入り", favs, fs); }
     }
     CATS.forEach(function (c, cat) {
       var rows = Quick.order(usage, cat, k), sec = el(host, "section", "cat"), h2 = el(sec, "h2", null, c[0]);
@@ -583,7 +599,7 @@
     loadSerial++; redrawSerial++; cur = null;
     closeTray(); resetDoc();
     $("view").hidden = true; $("home").hidden = false; $("toc").hidden = true; $("toc-open").hidden = true; $("findbox").hidden = true;
-    $("wrap").classList.add("single");
+    $("wrap").classList.add("single"); $("top").classList.remove("law");
     $("law-title").textContent = "【非公式】法令集"; $("law-number").textContent = "e-Gov法令検索の法令を表示";
     document.title = "【非公式】法令集"; $("home-link").hidden = true;
     input.placeholder = "例　民法709条、民訴規則53条";
@@ -591,12 +607,12 @@
   }
   function showView() {
     $("home").hidden = true; $("view").hidden = false; $("toc").hidden = false; $("toc-open").hidden = false; $("findbox").hidden = false;
-    $("wrap").classList.remove("single"); $("home-link").hidden = false;
+    $("wrap").classList.remove("single"); $("top").classList.add("law"); $("home-link").hidden = false;
     input.placeholder = "例　709条、2項、民訴規則53条";
   }
   function resetDoc() {
     io.disconnect(); vis.clear();
-    $("doc").replaceChildren(); $("toc-list").replaceChildren();
+    $("doc").replaceChildren(); $("toc-list").replaceChildren(); favToc();
     $("preview").hidden = true; $("preview").replaceChildren();
     $("warn").hidden = true; $("warn").replaceChildren(); $("loading").hidden = true;
     $("crumb").textContent = ""; $("find").value = ""; $("find-n").textContent = ""; findHits = [];
@@ -670,7 +686,7 @@
       a.href = EGOV + me.id; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "e-Gov法令検索で、この法令を開きます";
       enLinks(hm, i.num);
       hm.append("　／　");
-      var fb = btn(hm, "fav-all", "", function () { favFlip(favLaw()); });
+      var fb = btn(hm, "fav-all", "", function () { JSAFav.press(fb, favLaw(), function () { favFlip(favLaw()); }); });
       fb.id = "fav-law"; JSAFav.paint(fb, favLaw());
       if (i.repeal !== "None" || (i.status && i.status !== "CurrentEnforced")) warn("e-Gov の情報では、この法令は現行の版ではないか、廃止・失効の表示があります。e-Gov で確かめてください。", me.id);
     }
@@ -879,7 +895,7 @@
       if (msg.textContent === "読み込み中…") say("");
       var caps = {};
       me.arts.forEach(function (a) { if (a.art && a.key) caps[a.key] = a.cap || ""; });
-      if (me.info) JSAFav.refresh("l", me.id, me.info.short, caps);   // 一覧の名前と見出しの控えを、いまの表示に合わせる
+      if (me.info) { JSAFav.refresh("l", me.id, me.info.short, caps); favToc(); }   // 一覧の名前と見出しの控えを、いまの表示に合わせる
       setTimeout(function () { if (token === loadSerial) setBar(0); }, 300);
       tryFocus(me);
     })();
@@ -1036,7 +1052,8 @@
     if (!a.toc) return;
     a.toc.classList.add("current");
     t = $("toc"); r = a.toc.getBoundingClientRect(); tr = t.getBoundingClientRect();
-    if (tr.height && (r.top < tr.top + 40 || r.bottom > tr.bottom - 10)) t.scrollTop += r.top - tr.top - tr.height / 3;
+    var fh = $("toc-fav").offsetHeight;   // 目次の上に張り付いている「お気に入りの条」の下に出す
+    if (tr.height && (r.top < tr.top + fh + 40 || r.bottom > tr.bottom - 10)) t.scrollTop += r.top - tr.top - fh - (tr.height - fh) / 3;
   }
   // 今読んでいる条（位置から求める。キーでのコピーと「2項」だけの検索で使う）
   function currentArt(me) {
