@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://laws.e-gov.go.jp; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>【非公式】法令集</title>
-<link rel="stylesheet" href="law.css?v=1.0.15">
+<link rel="stylesheet" href="law.css?v=1.1.0">
 </head>
 <body>
 <header class="top" id="top">
@@ -23,8 +23,8 @@
       </form>
       <button type="button" class="btn" id="b-fav" aria-expanded="false" title="お気に入りに登録した法令・規則。開いている法令の、登録した条も出ます">お気に入り</button>
       <button type="button" class="btn" id="b-recent" aria-expanded="false" title="直近の検索（最大30件）">履歴</button>
-      <button type="button" class="btn" id="b-quick" aria-expanded="false" title="主要100法令から選ぶ">六法</button>
-      <button type="button" class="btn" id="b-rules" aria-expanded="false" title="最高裁判所規則集から選ぶ">規則集</button>
+      <button type="button" class="btn" id="b-quick" aria-expanded="false" title="主要100法令から選ぶ">法令を選ぶ</button>
+      <button type="button" class="btn" id="b-rules" aria-expanded="false" title="最高裁判所規則集から選ぶ">規則を選ぶ</button>
       <button type="button" class="btn mic" id="b-voice" aria-expanded="false" title="音声入力" aria-label="音声入力"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6"/></svg></button>
       <button type="button" class="btn" id="numeral" aria-pressed="false" title="条番号や数量の漢数字を算用数字に、号の番号（一、二…）を丸数字（①、②…）に置き換えて表示する">123</button>
       <button type="button" class="btn" id="omit" aria-pressed="false" title="本文のかっこ書きを（...）にする">かっこ内省略</button>
@@ -32,8 +32,7 @@
   </div>
   <div class="crumb crumb-row">
     <span class="crumb-links">
-    <a class="home-link" href="index.html" id="home-link" title="法令集のトップに戻ります">← 法令集トップ</a>
-    <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）を開きます">規則集トップ</a>
+    <nav class="sw" aria-label="サイトの中の移動"><a href="../index.html" title="このサイトのトップ（法令集と規則集の入口）を開きます">トップ</a><a class="on" href="index.html" id="home-link" aria-current="true" title="法令集のトップ（法令の一覧）を開きます">法令集</a><a href="../r/index.html" title="最高裁判所規則集のトップ（規則の一覧と本文の検索）を開きます">規則集</a></nav>
     <a class="unofficial-badge" href="#" id="badge" title="国・裁判所の公式ページではありません。正確な内容は e-Gov法令検索で確認してください。">非公式</a>
     </span>
     <span id="crumb"></span>
@@ -82,7 +81,7 @@
           <li>よく見る法令と条は、お気に入りに登録できます。条の左の「☆登録」で条を、法令名の下の「☆ お気に入りに登録」で法令を登録します。もう一度押すと外れます。条を登録すると、その法令も登録されます。一覧（このトップと、画面上部の「お気に入り」）に並ぶのは法令と規則だけで、登録した条は、その法令を開いたときに、目次の上に出ます。規則集の規則と条も、規則のページの同じボタンで登録でき、同じ一覧に並びます。法令を外すと、登録した条も一緒に外れます。登録は、この端末のこのブラウザーにだけ残ります。ブラウザーの閲覧データを消すと消え、ほかの端末には引き継がれません。</li>
           <li>Ctrl+Shift+C で今読んでいる条の本文を、Ctrl+Shift+L でリンクをコピーします（ブラウザーによっては使えません）。「/」で検索窓に移ります。</li>
           <li>下線の付いた「第３０条」「前項」などを押すと、参照先へ移動します。ブラウザーの「戻る」で戻れます。</li>
-          <li>法令を開いているときは、検索の欄が2つあります。上の段の検索窓は、法令名と条番号で条を開くためのものです。その下の段の右にある「この法令の本則を検索」は、開いている法令の本文から語を探すためのものです。</li>
+          <li>法令を開いているときは、検索の欄が2つあります。上の段の検索窓は、法令名と条番号で条を開くためのものです。その下の段にある「この法令の本則を検索」は、開いている法令の本文から語を探すためのものです。</li>
           <li>「この法令の本則を検索」に語を入れると、その語のある条だけが目次に残り、語に色が付きます。［前］［次］で、該当する条を順に移ります。空白で区切って複数の語を入れると、全部の語がある条を探し、語ごとに少しずつ違う色を付けます。"口頭 弁論" のように " で囲むと、空白を含めて1語として探します。</li>
           <li>どちらの欄でも、数字だけ、又は「281条」「3条の2」「281条2項」と入れると、開いている法令のその条に移ります。「この法令の本則を検索」で数字を語として探すときは、"281" のように " で囲みます。その条が本則にないときは、語として探します。</li>
           <li>「123」は漢数字を算用数字に、号の番号（一、二、三…）を丸数字（①、②、③…）に、「かっこ内省略」は括弧書きを「（...）」に置き換えます。号が21以上まで並ぶ所では、その並びの号を、丸数字ではなく算用数字にします。号の枝番（二の二）は「②の２」とし、イ・ロ・ハなどの細分は変えません。読みやすくするための表示で、原文の表記ではありません。括弧書きには例外や適用範囲が含まれます。引用の前に、必ず全文を確認してください。</li>
@@ -92,7 +91,7 @@
         </ul>
       </section>
       <aside class="notes" id="about"><p>このサイトについて</p><ul><li class="op">sympos㈱が作成・公開している非公式の資料です。国その他の公的機関とは関係がありません。</li><li class="contact">誤りのご指摘・ご連絡は、<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues（このサイトの連絡用の掲示板）</a>へお願いします。書き込むには GitHub のアカウントが必要で、書き込んだ内容は公開されます。</li><li>出典：<a href="https://laws.e-gov.go.jp/" target="_blank" rel="noopener noreferrer">e-Gov法令検索</a>の法令データ・法令APIを、sympos㈱が加工して表示しています。内容の正確性・完全性・最新性は保証しません。</li><li>「英訳」は、<a href="https://www.japaneselawtranslation.go.jp/" target="_blank" rel="noopener noreferrer">日本法令外国語訳データベース</a>（法務省）のページへのリンクです。英訳は、このサイトに置いていません。</li><li>このサイトは、法令の本文を保存していません。お気に入り、履歴、検索の回数、表示の設定は、この端末のブラウザーにだけ保存します。解析用のサービスや広告は使っていません。</li></ul></aside>
-      <div class="foot">法令集 1.0.15</div>
+      <div class="foot">法令集 1.1.0</div>
     </section>
     <section id="view" hidden>
       <div class="doc-head">
@@ -117,12 +116,12 @@
 </div>
 <div class="menu" id="menu" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="egov.js?v=1.0.15"></script>
-<script src="quick-data.js?v=1.0.15"></script>
-<script src="en-data.js?v=1.0.15"></script>
-<script src="rules-snapshot.js?v=1.0.15"></script>
-<script src="law-render.js?v=1.0.15"></script>
-<script src="fav.js?v=1.0.15"></script>
-<script src="law.js?v=1.0.15"></script>
+<script src="egov.js?v=1.1.0"></script>
+<script src="quick-data.js?v=1.1.0"></script>
+<script src="en-data.js?v=1.1.0"></script>
+<script src="rules-snapshot.js?v=1.1.0"></script>
+<script src="law-render.js?v=1.1.0"></script>
+<script src="fav.js?v=1.1.0"></script>
+<script src="law.js?v=1.1.0"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* お気に入り　fav.js 1.0.15　sympos㈱
+/* お気に入り　fav.js 1.1.0　sympos㈱
    法令集（この l フォルダ）と規則集（../r/番号.html）で共通に使う。
    ・登録できるもの：法令、法令の条、規則、規則の条
    ・一覧に並べるのは法令と規則だけ。条は、その法令（規則）を開いたときに、目次の上に出す
@@ -171,8 +171,8 @@ var JSAFav = (function () {
     var meta = document.querySelector(".doc-head .meta"), all = document.createElement("button"), link = document.createElement("a");
     all.type = "button"; all.className = "fav-all";
     if (meta) { meta.appendChild(document.createTextNode("　／　")); meta.appendChild(all); }
-    link.className = "home-link l-fav"; link.href = listUrl; link.title = "お気に入りに登録した法令・規則の一覧を開きます（法令集のトップ）";
-    var homes = document.querySelectorAll(".crumb-row .home-link"), last = homes[homes.length - 1];
+    link.className = "home-link l-fav"; link.href = listUrl; link.title = "お気に入りに登録した法令・規則の一覧を開きます（このサイトのトップ）";
+    var homes = document.querySelectorAll(".crumb-row .sw, .crumb-row .home-link"), last = homes[homes.length - 1];
     if (last) { last.parentNode.insertBefore(link, last.nextSibling); last.parentNode.insertBefore(document.createTextNode(" "), link); }
     // 目次の上の「お気に入りの条」。表記の切り替えで目次が作り直されたら、付け直す
     var toc = document.getElementById("toc"), box = document.createElement("div");

@@ -1,0 +1,31 @@
+/* サイトのトップ（../index.html。法令集と規則集の共通の入口） top.css 1.1.0　sympos㈱
+   帯・ボタン・切替の見た目は law.css と共通。ここには、トップだけのものを書く */
+.entry{padding:1.9rem 2rem 5rem;max-width:66rem;font-family:var(--gothic)}
+.entry .lead{max-width:52rem}
+.entry a{color:var(--accent)}
+.cards,.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;margin:0 0 1.9rem}
+.card{border:1px solid var(--rule);border-top:4px solid var(--accent);border-radius:3px;padding:1.1rem 1.3rem 1.2rem}
+.card h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7rem;font-size:1.3rem;line-height:1.5;margin:0}
+.card h2 a{text-decoration:none;white-space:nowrap}
+.card h2 a:hover,.names a:hover,.rows .open:hover{text-decoration:underline}
+.card h2 small{font-size:.76rem;font-weight:400;color:var(--sub)}
+.card p{font-size:.82rem;color:var(--sub);line-height:1.7;margin:.25rem 0 .8rem}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1.2rem;list-style:none;margin:0;padding:0}
+.names a{display:block;font-size:.95rem;font-weight:700;line-height:1.5;text-decoration:none;border-bottom:1px solid var(--rule);padding:.36rem 0}
+.entry .card .all{display:inline-block;margin-top:.9rem;background:var(--accent);border:1px solid var(--accent);color:#fff;border-radius:2px;padding:.34rem .95rem;font-size:.84rem;line-height:1.5;text-decoration:none}
+.entry .card .all:hover{background:var(--paper);color:var(--accent)}
+.two section{scroll-margin-top:calc(var(--top) + .6rem)}
+.two h2{display:flex;justify-content:space-between;align-items:baseline;font-size:1.05rem;line-height:1.6;border-bottom:2px solid var(--ink);margin:0 0 .3rem;padding-bottom:.15rem}
+.two h2 span{font-size:.74rem;font-weight:400;color:var(--sub)}
+.rows div{display:flex;align-items:center;gap:.7rem;border-bottom:1px solid var(--rule);padding:.34rem 0}
+.rows .open{flex:1;min-width:0;font-size:.92rem;font-weight:700;line-height:1.5;text-decoration:none;overflow-wrap:anywhere}
+.rows i{font-style:normal;font-size:.72rem;color:var(--sub);white-space:nowrap}
+.rows .mini{background:none;border:1px solid var(--rule);border-radius:2px;color:var(--sub);font-size:.7rem;line-height:1.4;padding:.1rem .4rem;white-space:nowrap}
+.rows .mini:hover{border-color:var(--accent);color:var(--accent)}
+.two .note{font-size:.76rem;color:var(--sub);line-height:1.7;margin:.5rem 0 0}
+.top .top-tools a.btn{text-decoration:none}
+@media (max-width:900px){
+.entry{padding:1.2rem 1.1rem 4rem}
+.cards,.two{grid-template-columns:minmax(0,1fr)}
+}
+@media print{.top,.rows .mini{display:none}}

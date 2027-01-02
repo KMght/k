@@ -160,6 +160,12 @@ mark.live{background:var(--mark-live)}
 
 .anchor-alias{position:absolute;scroll-margin-top:6rem}
 /* 非公式の注意書きとトップへ戻る ここから */
+.sw{display:inline-flex;border:1px solid var(--accent);border-radius:3px;overflow:hidden;font-family:var(--gothic);font-size:.78rem;line-height:1.5}
+.sw a{padding:.1rem .8rem;color:var(--accent);background:var(--paper);text-decoration:none;white-space:nowrap}
+.sw a+a{border-left:1px solid var(--accent)}
+.sw a:hover{background:var(--accent-weak)}
+.sw a.on{background:var(--accent);color:#fff;font-weight:700}
+.sw a:focus-visible{outline-offset:-3px}
 .crumb-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-top:.25rem;padding-bottom:.25rem}
 .crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
 .crumb-row .unofficial-badge{text-decoration:none;font-size:.7rem;padding:0 .4rem}
@@ -201,8 +207,19 @@ mark.live{background:var(--mark-live)}
 .art-head .caption{display:inline;margin:0;font-size:.95em}
 .art-head+.para{margin-top:0}
 #doc[data-l-style] .pno{margin-right:0}
+/* 幅の狭い画面では、条のボタン（登録・リンク・原本）をいつも見せる（行は空いているのに、触るまで見えなかった） */
+@media (max-width:900px){.art-tools{visibility:visible}}
 /* 末尾の注意の中の長いURLで、狭い画面が横に動かないようにする */
 .notes li{overflow-wrap:anywhere}
+/* 検索の欄を左に寄せる（法令集と同じ） */
+.top .top-tools{margin-left:0;flex-wrap:wrap}
+/* 広い画面：検索の欄を左に寄せ、本文の左端の位置から始める（規則名が長いときだけ、その後ろ）。
+   規則番号と施行日は、残った所に薄く出す（全部は、本文の上の規則名の下にある） */
+@media (min-width:901px){
+.top .law-title{min-width:18.9rem}
+.top .numeral-switch,.top .numeral-mode{order:1}
+.top .law-number{order:2;flex:1 1 0;min-width:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 /* 法令集とそろえる ここまで */
 </style>
 </head>
@@ -224,7 +241,7 @@ mark.live{background:var(--mark-live)}
     </div>
   </div>
   <div class="crumb crumb-row">
-    <a class="home-link" href="../index.html" title="最高裁判所規則集のトップページ（総目次）に戻ります">← 規則集トップ</a>
+    <nav class="sw" aria-label="サイトの中の移動"><a href="../index.html" title="このサイトのトップ（法令集と規則集の入口）を開きます">トップ</a><a href="../l/index.html" title="法令集のトップ（法令の一覧）を開きます">法令集</a><a class="on" href="index.html" aria-current="true" title="最高裁判所規則集のトップ（規則の一覧と本文の検索）を開きます">規則集</a></nav>
     <a class="unofficial-badge" href="#unofficial" title="裁判所の公式ページではありません。正確な内容は原本PDFで確認してください。">非公式</a>
     <span id="crumb"></span>
   </div>
@@ -264,18 +281,21 @@ mark.live{background:var(--mark-live)}
     <div class="foot">出典：裁判所ウェブサイト掲載のPDF（20200422sasyoukisoku.pdf）　／　2026年09月02日 に変換　
     条文の正確な内容は原本で確認してください。</div>
     <div class="doc-foot">
-      <a class="home-link" href="../index.html">← 規則集トップに戻る</a>
+      <a class="home-link" href="index.html">← 規則集トップに戻る</a>
       <span class="note">非公式の資料です。正確な内容は<a href="https://www.courts.go.jp/vc-files/courts/2020/20200422sasyoukisoku.pdf" target="_blank" rel="noopener">原本PDF</a>で確認してください。作成：sympos㈱　／　誤りのご連絡は<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener">GitHub の Issues（連絡用の掲示板）</a>へ。</span>
     </div>
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- 法令集とそろえる ここから -->
-<script>/* rule-page-addon 1.1.0 */
+<script>/* rule-page-addon 1.6.0 */
 /* 法令集（../l/）と同じ並びにそろえる。ページのデータは変えず、開いたときに並べ替える。
    ・条名の後ろに見出しを並べる（「第二条（見出し）」）。本文は次の行から
    ・第2項以下に項番号がある条は、第1項の頭にも「１　」を付ける（項番号は全角の数字＋全角の空白）
-   ・上の帯とページの末尾に「法令集トップ」のボタンを置く
+   ・ページの末尾に「法令集トップ」のボタンを置く（上の帯の切替「トップ｜法令集｜規則集」は、ページに書いてある）
+   ・本文の中の他の法令へのリンクを、e-Gov から法令集に向ける（リンク先の法令と条は、ページの
+     データのまま。法令集は、開くたびに e-Gov から今の条文を読んで表示する）
+   ・お気に入り（規則と条の登録）のボタンを置く。動きと保存は法令集の fav.js（法令集と共通の一覧）
    ・英訳がある規則は、上の帯に「英訳」のボタンを置く（相手のサイトのページを別のウィンドウで開くだけ。
      対応表は法令集の en-data.js。英訳の本文は持たない。条の位置は合わせない）
    下のページ用スクリプトが本文を読み込む前に済ませる（表記の切り替え・検索の後も形が保たれる） */
@@ -358,26 +378,70 @@ mark.live{background:var(--mark-live)}
     }
     doc.setAttribute("data-l-style", "1");
 
-    /* 「法令集トップ」のボタン（「← 規則集トップ」の隣） */
-    function addHome(row){
-      if (!row || row.querySelector(".l-home")) return;
-      var home = row.querySelector("a.home-link");
-      if (!home) return;
+    var ROOT = "../";      /* 規則のページは r フォルダの中。サイトのトップと法令集は、その1つ上から見る */
+
+    /* ページの末尾の「法令集トップ」のボタン（「← 規則集トップに戻る」の隣） */
+    (function(){
+      var row = document.querySelector(".doc-foot");
+      var home = row && row.querySelector("a.home-link");
+      if (!home || row.querySelector(".l-home")) return;
       var a = document.createElement("a");
       a.className = "home-link l-home";
-      a.href = (home.getAttribute("href") || "../index.html").replace(/index\.html$/, "") + "l/index.html";
+      a.href = ROOT + "l/index.html";
       a.title = "法令集（法令の条文検索）のトップを開きます";
       a.textContent = "法令集トップ";
       home.parentNode.insertBefore(a, home.nextSibling);
       home.parentNode.insertBefore(document.createTextNode(" "), a);
-    }
-    addHome(document.querySelector(".crumb-row"));
-    addHome(document.querySelector(".doc-foot"));
+    })();
+
+    /* 他の法令へのリンクを、e-Gov から法令集（../l/）に向ける。
+       ページが持っているリンク先（法令IDと条）をそのまま使い、行き先のサイトだけを変える。
+       条へのリンクの形でないものは、e-Gov のままにする。元のリンク先は data-egov に残す */
+    (function(){
+      var base = ROOT + "l/index.html";
+      var as = doc.querySelectorAll("a.ref-egov"), n = 0, laws = {}, nLaws = 0, i, m, href, id;
+      for (i = 0; i < as.length; i++){
+        href = as[i].getAttribute("data-egov") || as[i].getAttribute("href") || "";
+        id = /^https:\/\/laws\.e-gov\.go\.jp\/law\/([0-9A-Za-z]+)/.exec(href);
+        if (id && !laws[id[1]]){ laws[id[1]] = 1; nLaws++; }      /* リンク先の法令の数（同じ法令は1回だけ数える） */
+        m = /^https:\/\/laws\.e-gov\.go\.jp\/law\/([0-9A-Za-z]{10,40})#Mp-At_([0-9]+(?:_[0-9]+)*)$/.exec(href);
+        if (!m || as[i].hasAttribute("data-egov")) continue;
+        as[i].setAttribute("data-egov", href);
+        as[i].setAttribute("href", base + "#" + m[1] + ".a" + m[2].replace(/_/g, "-"));
+        as[i].removeAttribute("target");
+        as[i].removeAttribute("rel");
+        as[i].title = "法令集で開きます（条文は、e-Gov法令検索から読み込んで表示します）";
+        as[i].classList.add("ref-law");
+        n++;
+      }
+      if (!n) return;
+      /* ページ末尾の注意：リンク先の法令の数と、行き先が法令集であることを書く。
+         元からある文（「…へのリンクを10件張っています」。10件は法令の数）は書き直し、無いページには足す。
+         数は、このページに実際に張ってあるリンクから数える */
+      var OLD = /^本文から、?他の法令(?:（e-Gov法令検索）へのリンクを[0-9]+件|[0-9]+件の条へのリンク（e-Gov法令検索）を)張っています。/;
+      var TEXT = "本文から、他の法令" + nLaws + "件の条へのリンクを張っています。"
+        + "リンク先は機械的に判定したもので、誤っていることがあります。"
+        + "リンクを押すと、このサイトの法令集で、その条を開きます。法令集は、e-Gov法令検索から現行の条文を読み込んで表示します。";
+      var lis = document.querySelectorAll("aside.notes li"), done = false, ul, li;
+      for (i = 0; i < lis.length; i++){
+        if (lis[i].children.length || !OLD.test(lis[i].textContent)) continue;
+        lis[i].textContent = TEXT;
+        lis[i].className = "l-law-note";
+        done = true;
+      }
+      ul = document.querySelector("aside.notes ul");
+      if (!done && ul && !ul.querySelector(".l-law-note")){
+        li = document.createElement("li");
+        li.className = "l-law-note";
+        li.textContent = TEXT;
+        ul.appendChild(li);
+      }
+    })();
 
     /* 「英訳」のボタン（英訳がある規則だけ。対応表を読めなければ、何も出さない） */
     (function(){
       var row = document.querySelector(".crumb-row");
-      var home = row && row.querySelector("a.home-link");
+      var home = row && row.querySelector(".sw");
       var id = /(?:^|\/)([0-9]+)(?:\.html?)?$/.exec(location.pathname);
       if (!home || !id || row.querySelector(".l-en")) return;
       var VIEW = "https://www.japaneselawtranslation.go.jp/ja/laws/view/";
@@ -394,13 +458,13 @@ mark.live{background:var(--mark-live)}
         } catch (e) {}
       }
       var s = document.createElement("script");
-      s.src = (home.getAttribute("href") || "../index.html").replace(/index\.html$/, "") + "l/en-data.js";
+      s.src = ROOT + "l/en-data.js";
       s.onload = function(){
         try {
           var d = window.JSAEnData;
           var list = d && d.view === VIEW && d.rules && Object.prototype.hasOwnProperty.call(d.rules, id[1]) ? d.rules[id[1]] : null;
           if (!list || !list.length || row.querySelector(".l-en")) return;
-          var after = row.querySelector(".l-home") || home;
+          var after = home;
           for (var i = 0; i < list.length; i++){
             if (!/^[0-9]{1,6}$/.test(String(list[i][0]))) continue;
             var a = document.createElement("a");
@@ -422,6 +486,18 @@ mark.live{background:var(--mark-live)}
       document.head.appendChild(s);
     })();
 
+    /* お気に入り：ボタンの動きも登録の保存も、法令集の fav.js が受け持つ（読めなければ、何も出さない） */
+    (function(){
+      if (!document.querySelector(".crumb-row .sw")) return;
+      var s = document.createElement("script");
+      s.src = ROOT + "l/fav.js";
+      s.onload = function(){
+        try { if (window.JSAFav) window.JSAFav.rulePage(ROOT + "index.html#fav"); }
+        catch (e) { if (window.console && console.warn) console.warn(e); }
+      };
+      document.head.appendChild(s);
+    })();
+
     /* 並べ方が原文と違うことの断り書き */
     var note = document.getElementById("unofficial");
     if (note && !note.querySelector(".l-note")){
@@ -438,7 +514,7 @@ mark.live{background:var(--mark-live)}
 </script>
 <!-- 法令集とそろえる ここまで -->
 <!-- ページ用スクリプト ここから -->
-<script>/* rule-page-script 1.18.0 */
+<script>/* rule-page-script 1.20.0 */
 (function(){
   "use strict";
   var doc = document.getElementById("doc");
@@ -470,6 +546,7 @@ mark.live{background:var(--mark-live)}
       css += "mark.t" + (i + 1) + "{background:rgba(" + TERM_RGB[i] + ",.47)}";
     }
     css += "mark.live{background:rgba(255,152,0,.59);outline:1px solid #e65100}";
+    css += "p.para:target{background:var(--accent-weak);box-shadow:-.4rem 0 0 var(--accent);border-radius:2px}";
     var st = document.createElement("style");
     st.id = "term-style";
     st.textContent = css;
@@ -961,15 +1038,52 @@ mark.live{background:var(--mark-live)}
       d.classList.toggle("hidden", !!raw && kids.length === 0);
     }
   }
-  input.title = "空白で区切ると、複数の語を探します（語ごとに色が変わります）。\"…\" で囲むと、空白を含む1語として探します。";
+  input.title = "数字だけ、又は「281条」「3条の2」「2条2項」と入れると、その条に移ります。"
+    + "語を入れると、本文から探します。空白で区切ると、複数の語を探します（語ごとに色が変わります）。"
+    + "\"…\" で囲むと、空白を含む1語として探します（数字を語として探すときも、\"281\" のように囲みます）。";
+  /* 数字だけ、又は「281条」「3条の2」「2条2項」のとき：語としては探さず、その条（項）に移る。
+     その条がこの規則に無いときは、今までどおり語として探す。→ 移り先の id（無ければ空） */
+  function articleId(raw){
+    var s = String(raw || "");
+    try { s = s.normalize("NFKC"); } catch(e){}
+    s = s.replace(/[\s\u3000]+/g, "");
+    var m = /^第?([0-9]{1,4})条?((?:の[0-9]{1,3})*)(?:第?([0-9]{1,3})項)?$/.exec(s);
+    if (!m) return "";
+    var id = "a" + parseInt(m[1], 10) + m[2].replace(/の([0-9]+)/g, function(x, n){ return "-" + parseInt(n, 10); });
+    var art = document.getElementById(id);
+    if (!art || !doc.contains(art) || !art.classList.contains("art")) return "";
+    if (m[3]){
+      var p = document.getElementById(id + "-p" + parseInt(m[3], 10));
+      if (p && art.contains(p)) return p.id;
+    }
+    return id;
+  }
+  function goArticle(id){
+    highlight("");                       /* 語の色と目次のしぼり込みを消す（本文を作り直すので、移るのはその後） */
+    hitLabel.textContent = "条へ移動";
+    if (location.hash === "#" + id){
+      var t = document.getElementById(id);
+      if (t){ fitBand(); placeTarget(t); }
+    } else {
+      location.hash = "#" + id;          /* 「戻る」で元の場所に戻れる。位置合わせは hashchange の処理がする */
+    }
+  }
   var timer = null;
   input.addEventListener("input", function(){
     clearTimeout(timer);
-    var v = input.value.trim();
-    timer = setTimeout(function(){ highlight(v); }, 180);
+    /* 条番号のときは、打ち終わるのを少し長く待つ（「2」「28」「281」と打つ途中で動かないように） */
+    timer = setTimeout(function(){
+      var v = input.value.trim(), id = articleId(v);
+      if (id) goArticle(id); else highlight(v);
+    }, articleId(input.value.trim()) ? 600 : 180);
   });
   input.addEventListener("keydown", function(e){
-    if (e.key === "Enter"){ e.preventDefault(); focusHit(cursor + (e.shiftKey ? -1 : 1)); }
+    if (e.key === "Enter"){
+      e.preventDefault();
+      var id = articleId(input.value.trim());
+      if (id){ clearTimeout(timer); goArticle(id); }
+      else focusHit(cursor + (e.shiftKey ? -1 : 1));
+    }
     if (e.key === "Escape"){ input.value = ""; highlight(""); input.blur(); }
   });
   document.getElementById("prev").addEventListener("click", function(){ focusHit(cursor - 1); });
@@ -1069,14 +1183,14 @@ mark.live{background:var(--mark-live)}
   var pickMenu = null;
 
   /* 規則集の入口ページの場所。生成時に入れてあればそれを使い、
-     無ければ「r/NNN.html なら1つ上」「施行日ごとのフォルダなら2つ上」と見る */
+     無ければ「r/NNN.html なら同じフォルダ」「施行日ごとのフォルダなら2つ上」と見る */
   function indexUrl(){
     var given = document.body.getAttribute("data-index-url");
     if (given) return given;
     var parts = location.pathname.split("/");
     parts.pop();
     var dir = parts.pop() || "";
-    return dir === "r" ? "../index.html" : "../../index.html";
+    return dir === "r" ? "index.html" : "../../index.html";
   }
 
   function pickedWord(){
