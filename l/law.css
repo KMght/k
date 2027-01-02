@@ -1,4 +1,4 @@
-/* 法令集 law.css 1.1.0　sympos㈱
+/* 法令集 law.css 1.2.0　sympos㈱
    見た目は【非公式】最高裁判所規則集に合わせている（トップは規則集のトップ、法令の画面は規則のページ。字の指定も同じ）。 */
 :root{
 --paper:#ffffff;
@@ -53,6 +53,11 @@ font-family:var(--gothic);font-size:.78rem;color:var(--sub);min-height:1.7rem}
 .sw a:hover{background:var(--accent-weak)}
 .sw a.on{background:var(--accent);color:#fff;font-weight:700}
 .sw a:focus-visible{outline-offset:-3px}
+/* トップ（法令を開いていないとき）は、上の帯を1段にする。切替は1段目の左端。2段目は、知らせがあるときだけ出す */
+.top-inner>.sw{align-self:center}
+.top.law .top-inner>.sw,.top:not(.law) .crumb-links,.top:not(.law) .law-number{display:none}
+.top:not(.law) .crumb-row{display:none}
+.top.has-msg:not(.law) .crumb-row{display:flex}
 .crumb-links{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
 .home-link{display:inline-block;background:var(--paper);border:1px solid var(--rule);border-radius:2px;
