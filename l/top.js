@@ -1,4 +1,4 @@
-/* サイトのトップ（../index.html）と規則集のトップ（../r/index.html）　top.js 1.6.2　sympos㈱
+/* サイトのトップ（../index.html）と規則集のトップ（../r/index.html）　top.js 1.8.0　sympos㈱
    ・上の帯の検索窓・お気に入り・履歴・音声入力などは、法令集と共通の部品（bar.js）
    ・サイトのトップは、規則集のトップだったころのリンク（?q=語、#c0 など）を、規則集のトップへ送る
    ・規則集のトップは、並べ方を法令集のトップにそろえる（データは変えず、開いたときに見せ方だけを変える） */
@@ -13,6 +13,7 @@
   var MAX = 8, secs = null;
   function lawUrl(id, art, p) { return PRE + "l/index.html" + JSABar.hash(id, art, p); }
   var bar = JSABar({
+    kind: RULES ? "r" : "",
     root: PRE,
     lawUrl: lawUrl,
     go: function (law, parsed) { location.href = law.rule ? bar.Rules.url(law.code, parsed.art, parsed.paragraph, parsed.words) : lawUrl(law.id, parsed.art, parsed.paragraph) + JSABar.words(parsed.words); },
@@ -26,7 +27,7 @@
 
   /* ---------- サイトのトップ：お気に入りと履歴の欄 ---------- */
   function drawEntry() {
-    var f = JSAFav.laws().length, r = bar.getRecent().length;
+    var f = bar.getFavs().length, r = bar.getRecent().length;
     $("fav-rows").replaceChildren(); bar.favLaws($("fav-rows"), MAX);
     $("fav-n").textContent = f ? f + "件" : ""; $("fav-note").textContent = f ? KEEP : FAV0; $("fav-all").hidden = f <= MAX;
     $("recent-rows").replaceChildren(); recentRows($("recent-rows"), MAX);
@@ -57,7 +58,7 @@
   function drawRules() {
     var nav = document.querySelector(".catnav");
     nav.querySelectorAll(".mine").forEach(function (a) { a.remove(); });
-    [["fav", "お気に入り", JSAFav.laws().length, bar.favLaws, KEEP], ["recent", "履歴", bar.getRecent().length, recentRows, "直近の検索です（最大30件。" + KEEP.slice(0, -1) + "）。"]].forEach(function (x) {
+    [["fav", "お気に入り", bar.getFavs().length, bar.favLaws, KEEP], ["recent", "履歴", bar.getRecent().length, recentRows, "直近の検索です（最大30件。" + KEEP.slice(0, -1) + "）。"]].forEach(function (x) {
       var s = secs[x[0]], h, a;
       s.replaceChildren(); s.hidden = !x[2];
       if (!x[2]) return;
@@ -71,6 +72,9 @@
   function measure() { document.documentElement.style.setProperty("--top", $("top").offsetHeight - (tray.hidden ? 0 : tray.offsetHeight) + "px"); }
 
   if (RULES) setupRules();
+  else [["fav-all", "b-fav"], ["recent-all", "b-recent"]].forEach(function (x) {   // 「全部を見る」は、このトップの上の帯の欄を開く（法令と規則の両方が出る）
+    $(x[0]).addEventListener("click", function (e) { e.preventDefault(); scrollTo(0, 0); if (tray.hidden || $(x[1]).getAttribute("aria-expanded") !== "true") $(x[1]).click(); });
+  });
   draw(); measure();
   if (window.ResizeObserver) new ResizeObserver(measure).observe($("top")); else addEventListener("resize", measure);
   // 一覧は後から描くので、# の位置に合わせ直す

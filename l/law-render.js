@@ -1,4 +1,4 @@
-/* 法令集 law-render.js 1.6.2　sympos㈱
+/* 法令集 law-render.js 1.8.0　sympos㈱
  * e-Gov 法令API（Version 2）の法令本文（JSON。{tag,attr,children} の木）を、画面の部品にする。
  * ・受け取ったデータは、文字として置くだけにする（innerHTML は使わない）。
  * ・法令のデータは保存しない。版を選ぶ処理も持たない（日付を指定しないで受け取った版だけを扱う）。
@@ -48,30 +48,70 @@ var JLR = (function () {
       if (pos < to) host.append(text.slice(pos, to));
     }
     if (!omit) { write(parent, 0, text.length); return; }
-    var stack = [], first = 0, pos = 0, i, c;
-    for (i = 0; i < text.length; i++) {
+    var pos = 0;
+    pairs(text).forEach(function (p) {
+      write(parent, pos, p[0]);
+      parent.append(moreButton(function (part) { write(part, p[0], p[1]); }));
+      pos = p[1];
+    });
+    write(parent, pos, text.length);
+  }
+  // いちばん外側のかっこの位置 [[始め, 終わり], …]。閉じるかっこのない「（」は飛ばして、その後ろから探し直す
+  function pairs(text) {
+    var out = [], depth = 0, first = 0, i, c;
+    for (i = 0; i <= text.length; i++) {
       c = text[i];
-      if (c === "（" || c === "(") {
-        if (!stack.length) first = i;
-        stack.push(c === "（" ? "）" : ")");
-      } else if (stack.length && c === stack[stack.length - 1]) {
-        stack.pop();
-        if (stack.length) continue;
-        write(parent, pos, first);
-        (function (start, end) {
-          var more = el(parent, "button", "omitted", "（...）");
-          more.type = "button"; more.title = "このかっこ内を表示";
-          more.setAttribute("aria-label", "このかっこ内を表示");
-          more.addEventListener("click", function (e) {
-            e.stopPropagation();
-            var part = document.createElement("span");
-            write(part, start, end); more.replaceWith(part);
-          });
-        })(first, i + 1);
-        pos = i + 1;
+      if (c === "（" || c === "(") { if (!depth) first = i; depth++; }
+      else if (depth && (c === "）" || c === ")")) { depth--; if (!depth) out.push([first, i + 1]); }
+      else if (i === text.length && depth) { depth = 0; i = first; }
+    }
+    return out;
+  }
+  // 「（...）」のボタン。押すと、fill が中身を入れた部分に替わる
+  function moreButton(fill) {
+    var more = el(null, "button", "omitted", "（...）");
+    more.type = "button"; more.title = "このかっこ内を表示"; more.setAttribute("aria-label", "このかっこ内を表示");
+    more.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var part = document.createElement("span");
+      fill(part); more.replaceWith(part);
+    });
+    return more;
+  }
+  // ふりがな・式などを含む行：組み立てた後で、参照リンクとかっこ内省略を付ける
+  function dress(host, ctx) {
+    function read() {
+      var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), list = [], s = "", n;
+      while ((n = w.nextNode())) { if (n.parentElement.closest("rt, .inblock")) continue; list.push({ n: n, at: s.length }); s += n.data; }
+      return { s: s, range: function (from, to) {
+        var r = document.createRange(), i, a = null, b = null, len;
+        for (i = 0; i < list.length; i++) {
+          len = list[i].n.data.length;
+          if (!a && from < list[i].at + len) a = [list[i].n, from - list[i].at];
+          if (to <= list[i].at + len) { b = [list[i].n, to - list[i].at]; break; }
+        }
+        if (!a || !b || a[0].parentElement.closest("ruby") || b[0].parentElement.closest("ruby")) return null;
+        r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); return r;
+      } };
+    }
+    var t, i, r, a, list;
+    if (ctx.refs) {
+      t = read(); list = ctx.refs(t.s, ctx.pn || 0);
+      for (i = list.length - 1; i >= 0; i--) {   // 後ろから付ける（前の位置がずれないように）
+        r = t.range(list[i].start, list[i].end);
+        if (!r) continue;
+        a = el(null, "a", list[i].cls); a.href = list[i].href; a.title = list[i].title; a.rel = "noopener noreferrer";
+        a.append(r.extractContents()); r.insertNode(a);
       }
     }
-    write(parent, pos, text.length);
+    if (ctx.omit) {
+      t = read(); list = pairs(t.s);
+      for (i = list.length - 1; i >= 0; i--) {
+        r = t.range(list[i][0], list[i][1]);
+        if (!r || r.cloneContents().querySelector(".inblock")) continue;
+        (function (body) { r.insertNode(moreButton(function (part) { part.append(body); })); })(r.extractContents());
+      }
+    }
   }
   function emit(host, text, ctx) {
     var shown = conv(ctx, text);
@@ -129,7 +169,7 @@ var JLR = (function () {
   }
   function sentence(host, sn, ctx) {
     var t = lineText(sn);
-    if (t != null) emit(host, t, ctx); else inline(host, sn, ctx);
+    if (t != null) emit(host, t, ctx); else { inline(host, sn, ctx); dress(host, ctx); }
   }
 
   /* ---------- 項・号 ---------- */

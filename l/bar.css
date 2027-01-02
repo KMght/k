@@ -1,4 +1,4 @@
-/* 上の帯と、そこから開く欄の見た目　bar.css 1.6.2　sympos㈱
+/* 上の帯と、そこから開く欄の見た目　bar.css 1.8.0　sympos㈱
    サイトのトップ・法令集・規則集のトップ・規則のページで共通に使う（動きは bar.js）。
    規則のページでは、ページの中の定義より後に読み込む。本文の見た目は、ここに書かない。 */
 [hidden]{display:none!important}
@@ -98,6 +98,23 @@ background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
 padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:none}
 .toast.show{display:block}
 .temp{position:fixed;left:-99rem;top:0}
+/* 本文の前の目次（法令集・規則のページで共通） */
+.mokuji{font-family:var(--gothic);font-size:.9rem;line-height:1.75;border:1px solid var(--rule);border-radius:3px;background:var(--paper);padding:.5rem 1rem;margin:0 0 2rem}
+.mokuji summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.mokuji ul{list-style:none;margin:.3rem 0 .3rem;padding:0}
+.mokuji li{margin:0;padding:.06rem 0}
+.mokuji .m2{padding-left:1.1em}.mokuji .m3{padding-left:2.2em}.mokuji .m4{padding-left:3.3em}.mokuji .m5{padding-left:4.4em}.mokuji .m6{padding-left:5.5em}
+.mokuji a{color:var(--accent);text-decoration:none}
+.mokuji a:hover{text-decoration:underline}
+/* ポップアップ（英訳の2段階） */
+.pop{position:fixed;top:4.2rem;margin:0 auto;width:min(30rem,calc(100vw - 1.6rem));box-sizing:border-box;border:0;border-top:4px solid var(--accent);border-radius:4px;
+padding:1.1rem 1.4rem 1.2rem;background:var(--paper);color:var(--ink);font-family:var(--gothic);font-size:.9rem;line-height:1.7;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.pop::backdrop{background:rgba(15,20,28,.5)}
+.pop h2{margin:0 0 .5rem;font-size:1.1rem;color:var(--accent)}
+.pop ol{margin:0 0 .9rem;padding-left:1.5rem}
+.pop .go{display:block;width:100%;padding:.75rem 1rem;font-size:1.05rem;font-weight:700;white-space:normal}
+.pop .go:hover{color:#fff;filter:brightness(1.12)}
+.pop .note{font-size:.78rem;color:var(--sub);margin:.7rem 0}
 /* 使い方（画面の右側に開くマニュアル） */
 :root{--help-w:clamp(24rem,38vw,40rem)}
 .btn.b-help{font-weight:700;padding-left:.45rem;padding-right:.45rem}
@@ -135,6 +152,7 @@ html.helping{overflow:hidden}
 .top.law .top-tools{flex:none;flex-wrap:nowrap}
 }
 @media (max-width:900px){
+.top .top-tools #jump input{font-size:16px}   /* 16px より小さいと、iPhone で押したときに画面が拡大される */
 .top-inner{padding:.5rem .7rem}
 .crumb,.tray{padding-left:.7rem;padding-right:.7rem}
 .crumb-row #crumb{flex-basis:100%;order:5;min-height:1.5rem}
@@ -148,13 +166,14 @@ html.helping{overflow:hidden}
 .top.law .top-inner{gap:.3rem .7rem;padding:.35rem .7rem}
 .top.law .top-tools{gap:.3rem;flex:1 1 100%;min-width:0}
 .top.law .top-tools>.btn{padding:.18rem .4rem}
-.top.law .search-box{flex:1 1 100%;min-width:0}
-.top.law .search-box input{flex:1;width:0;min-width:0;max-width:none}
+.top .search-box{flex:1 1 calc(100% - 3.2rem);min-width:0}
+.top .top-tools #jump input{flex:1;width:0;min-width:0;max-width:none}
+.top .top-tools{flex:1 1 100%;min-width:0}
 }
 @media (max-width:420px){
 .find label{white-space:normal;width:5.6em;line-height:1.25}
 }
 @media print{
-.menu,.fav-all,.help-side,.help-big{display:none!important}
+.menu,.fav-all,.help-side,.help-big,.pop{display:none!important}
 html.helping :is(.wrap,.entry){margin-right:0!important}
 }

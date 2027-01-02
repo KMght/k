@@ -1,4 +1,4 @@
-/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.6.2　sympos㈱
+/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.8.0　sympos㈱
    ・上の帯を、法令集と同じ並びに組み直す。1段目：検索窓・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・123・かっこ内省略
      2段目：切替・非公式・「この規則の本文を検索」・今の位置（動きは bar.js。法令集と共通）
    ・条の左：☆登録・引用・本文・リンク・原本　　項の右クリック、項番号のクリック：その項の引用・本文・リンクのコピー
@@ -34,8 +34,8 @@ var JSARule = (function () {
     mic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6"/></svg>';
     omit.removeAttribute("aria-expanded");
     numeral.title = "条番号や数量の漢数字を算用数字に、号の番号（一、二…）を丸数字（①、②…）に置き換えて表示する";
-    tools.replaceChildren(form, tool("b-fav", "お気に入り", "お気に入りに登録した法令・規則。開いている規則の、登録した条も出ます"), tool("b-recent", "履歴", "直近の検索（最大30件）"),
-      tool("b-quick", "法令を選ぶ", "主要100法令から選ぶ"), tool("b-rules", "規則を選ぶ", "最高裁判所規則集から選ぶ"), mic, numeral, omit);
+    tools.replaceChildren(form, mic, tool("b-fav", "お気に入り", "お気に入りに登録した規則。開いている規則の、登録した条も出ます"), tool("b-recent", "履歴", "規則の、直近の検索（最大30件）"),
+      tool("b-quick", "法令を選ぶ", "主要100法令から選ぶ"), tool("b-rules", "規則を選ぶ", "最高裁判所規則集から選ぶ"), numeral, omit);
     // 2段目
     var links = el(null, "span", "crumb-links"), find = el(null, "div", "find"), label = el(find, "label", null, "この規則の本文を検索"), msg = el(null, "span", "msg");
     links.append.apply(links, row.querySelectorAll(".sw, .unofficial-badge"));
@@ -71,6 +71,7 @@ var JSARule = (function () {
 
   function lawUrl(id, art, p) { return "../l/index.html" + JSABar.hash(id, art, p); }
   var bar = JSABar({
+    kind: "r",
     root: "../",
     lawUrl: lawUrl,
     me: function () {
@@ -121,13 +122,14 @@ var JSARule = (function () {
   var TEXTS = ".body-text, .tx, td, .td";
   function fold(root) {
     root.querySelectorAll(TEXTS).forEach(function (host) {
-      var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = [], text = "", n, stack = [], first = 0, cuts = [], i, c;
+      var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = [], text = "", n, depth = 0, first = 0, cuts = [], i, c;
       if (host.textContent.search(/[（(]/) < 0) return;
       while ((n = w.nextNode())) if (n.parentElement.closest(TEXTS) === host) { nodes.push({ n: n, at: text.length }); text += n.data; }
-      for (i = 0; i < text.length; i++) {
+      for (i = 0; i <= text.length; i++) {
         c = text[i];
-        if (c === "（" || c === "(") { if (!stack.length) first = i; stack.push(c === "（" ? "）" : ")"); }
-        else if (stack.length && c === stack[stack.length - 1]) { stack.pop(); if (!stack.length) cuts.push([first, i + 1]); }
+        if (c === "（" || c === "(") { if (!depth) first = i; depth++; }
+        else if (depth && (c === "）" || c === ")")) { depth--; if (!depth) cuts.push([first, i + 1]); }
+        else if (i === text.length && depth) { depth = 0; i = first; }   // 閉じるかっこのない「（」は飛ばして、その後ろから探し直す
       }
       function spot(pos, end) {
         for (var k = nodes.length - 1; k >= 0; k--) if (end ? nodes[k].at < pos : nodes[k].at <= pos) return [nodes[k].n, pos - nodes[k].at];
@@ -267,9 +269,17 @@ var JSARule = (function () {
 
   try { if (localStorage.getItem("jl.numeral") == null && localStorage.getItem("rule-numeral") === "1") bar.store.set("numeral", true); } catch (e) {}   // これまでの規則集の設定を引き継ぐ
   function pressed(id) { return $(id).getAttribute("aria-pressed") === "true"; }
-  function redraw() { if (page.view) page.view(pressed("numeral"), pressed("omit")); }
+  // 本文の前の目次：「123」のときは、条番号などを算用数字にする
+  var mk = $("mokuji"), mkText = [];
+  if (mk) {
+    bar.mokuji(mk);
+    for (var mw = document.createTreeWalker(mk, NodeFilter.SHOW_TEXT), mn; (mn = mw.nextNode());) if (/第/.test(mn.data)) mkText.push([mn, mn.data]);
+  }
+  function drawMokuji() { var on = pressed("numeral"); mkText.forEach(function (x) { x[0].data = on ? JSA.convertCitedNumbers(x[1]).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }) : x[1]; }); }
+  function redraw() { drawMokuji(); if (page.view) page.view(pressed("numeral"), pressed("omit")); }
   bar.setting("numeral", "numeral", redraw);
   bar.setting("omit", "omit", redraw);
+  drawMokuji();
 
   function measure() { document.documentElement.style.setProperty("--top", head.offsetHeight + "px"); }
   if (window.ResizeObserver) new ResizeObserver(measure).observe(head); else addEventListener("resize", measure);

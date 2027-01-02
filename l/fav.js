@@ -1,4 +1,4 @@
-/* お気に入り　fav.js 1.6.2　sympos㈱
+/* お気に入り　fav.js 1.8.0　sympos㈱
    法令集（この l フォルダ）と規則集（../r/番号.html）で共通に使う。
    ・登録できるもの：法令、法令の条、規則、規則の条
    ・一覧に並べるのは法令と規則だけ。条は、その法令（規則）を開いたときに、目次の上に出す
@@ -59,7 +59,8 @@ var JSAFav = (function () {
     tell();
     return off ? "off" : "on";
   }
-  function clear() { var r = write([]); tell(); return r; }
+  // 全部外す。k を渡すと、その種類（"l" 法令・"r" 規則）だけを外す
+  function clear(k) { var r = write(k ? read().filter(function (x) { return x.k !== k; }) : []); tell(); return r; }
   // 条番号　"133_2" → "133条の2"
   function artLabel(a) { var p = a.split("_"); return p[0] + "条" + p.slice(1).map(function (n) { return "の" + n; }).join(""); }
   function label(x) { return (x.n || (x.k === "r" ? "規則" : "法令") + x.i) + (x.a ? artLabel(x.a) : ""); }

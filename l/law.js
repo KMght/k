@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.6.2　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.8.0　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -17,6 +17,7 @@
 
   var makeHash = JSABar.hash;
   var bar = JSABar({
+    kind: "l",
     root: "../",
     lawUrl: makeHash,
     me: function () {
@@ -78,7 +79,7 @@
   function drawHome() {
     var usage = getUsage(), k = $("hf").value, nav = $("catnav"), host = $("home-quick"), rh = $("home-recent");
     var recent = getRecent(), total = 0, rs, h, note, rl;
-    var fh = $("home-fav"), favs = JSAFav.laws().length, fs;
+    var fh = $("home-fav"), favs = bar.getFavs().length, fs;
     nav.replaceChildren(); host.replaceChildren(); rh.replaceChildren(); fh.replaceChildren();
     function chip(name, n, sec) {
       var b = btn(nav, null, name, function () { sec.scrollIntoView({ block: "start" }); }, name + "の一覧へ");
@@ -104,7 +105,7 @@
     rs = el(rh, "section", "cat"); h = el(rs, "h2", null, "履歴");
     el(h, "span", "count", recent.length + "件");
     note = el(rs, "p", "note", "直近の検索です（最大30件。この端末のブラウザーにだけ残ります）。　");
-    twice(btn(note, "btn", "履歴を消去"), function () { store.del("recent"); drawHome(); });
+    twice(btn(note, "btn", "履歴を消去"), function () { bar.clearRecent(); drawHome(); });
     rl = el(rs, "div", "picks");
     recent.forEach(function (label) { bar.recentRow(rl, label, drawHome); });
     chip("履歴", recent.length, rs);
@@ -304,9 +305,10 @@
       if (typeof c === "string") return;
       var o, tt;
       switch (c.tag) {
-        case "LawTitle": case "TOC": break;
+        case "LawTitle": break;
+        case "TOC": ops.push({ type: "mokuji", node: c }); break;
         case "EnactStatement": ops.push({ type: "block", node: c, cls: "enact" }); break;
-        case "Preamble": ops.push({ type: "block", node: c, cls: "preamble" }); break;
+        case "Preamble": ops.push({ type: "block", node: c, cls: "preamble", id: "pre" }); break;
         case "MainProvision":
           (function walk(n, level, path) {
             kids(n).forEach(function (x) {
@@ -402,6 +404,59 @@
     d.addEventListener("toggle", function () { if (d.open && !done) { done = true; draw(); } });
     return { el: d, draw: draw };
   }
+  // 本文の前の目次：法令の目次（e-Gov のデータの TOC）を、章の見出しと条へのリンクを付けて出す
+  function mokuji(me, doc, op, ops) {
+    var d = el(doc, "details", "mokuji"), ul, lines = [], p = 0;
+    var norm = function (s) { return s.normalize("NFKC").replace(/[\s　]/g, ""); };
+    var heads = ops.filter(function (x) { return x.type === "head"; }), lazy = ops.filter(function (x) { return x.type === "lazy"; });
+    var KN = "〇一二三四五六七八九十百千0-9０-９", ART = new RegExp("第([" + KN + "]+)条((?:の[" + KN + "]+)*)", "g");
+    function artOf(m) {
+      var n = function (s) { s = s.normalize("NFKC"); return /^\d+$/.test(s) ? s : String(JSA.kanjiToNumber(s)); };
+      return me.byKey.get([n(m[1])].concat(m[2].split("の").filter(Boolean).map(n)).join("_"));
+    }
+    function first(s) { ART.lastIndex = 0; var m = ART.exec(s), a = m && artOf(m); return a ? a.href : ""; }
+    function at(id) { return "#" + me.id + "." + id; }
+    // 目次の1行：{ 段, 文字, リンク先, 条の範囲 }
+    (function walk(node, lv) {
+      kids(node).forEach(function (x) {
+        if (!x || !x.tag) return;
+        var base = x.tag.replace(/^TOC/, ""), tn, title, range, href = "", i, s;
+        if (x.tag === "TOCPreambleLabel") { lines.push([lv, plain(x), ops.some(function (o) { return o.id === "pre"; }) ? at("pre") : "", ""]); return; }
+        if (x.tag === "TOCAppdxTableLabel") {
+          title = plain(x); s = lazy.filter(function (o) { return norm(o.title) && norm(title).indexOf(norm(o.title)) === 0; })[0];
+          lines.push([lv, title, s ? at(s.id) : "", ""]); return;
+        }
+        if (x.tag === "TOCArticle") {
+          title = plain(child(x, "ArticleTitle") || ""); lines.push([lv, title + plain(child(x, "ArticleCaption") || ""), first(title), ""]); return;
+        }
+        if (!/^TOC(Part|Chapter|Section|Subsection|Division|SupplProvision)$/.test(x.tag)) return;
+        tn = child(x, base === "SupplProvision" ? "SupplProvisionLabel" : base + "Title"); title = tn ? plain(tn) : ""; range = plain(child(x, "ArticleRange") || "");
+        if (base === "SupplProvision") { s = lazy.filter(function (o) { return o.id.charAt(0) === "s"; })[0]; href = s ? at(s.id) : ""; }
+        else {
+          for (i = p; i < heads.length && norm(heads[i].title) !== norm(title); i++);
+          if (i < heads.length) { href = at(heads[i].id); p = i + 1; } else href = first(range);
+        }
+        lines.push([lv, title, href, range]);
+        walk(x, lv + 1);
+      });
+    })(op.node, 1);
+    d.id = "mokuji"; el(d, "summary", null, "目次"); ul = el(d, "ul"); d.hidden = !lines.length; bar.mokuji(d);
+    function cv(s) { return view.numeral ? JSA.convertCitedNumbers(s) : s; }
+    function draw() {
+      ul.replaceChildren();
+      lines.forEach(function (x) {
+        var li = el(ul, "li", "m" + Math.min(x[0], 6)), pos = 0, m, a;
+        if (x[2]) el(li, "a", null, cv(x[1])).href = x[2]; else li.append(cv(x[1]));
+        for (ART.lastIndex = 0; (m = ART.exec(x[3]));) {
+          a = artOf(m);
+          if (!a) continue;
+          li.append(x[3].slice(pos, m.index)); el(li, "a", null, cv(m[0])).href = a.href; pos = m.index + m[0].length;
+        }
+        li.append(cv(x[3].slice(pos)));
+      });
+    }
+    return { el: d, draw: draw };
+  }
   // 少しずつ描く（大きな法令でも画面を固まらせない）
   function renderOps(me, ops, token) {
     var doc = $("doc"), i = 0;
@@ -418,8 +473,9 @@
           blk = op.a.blk = { el: e, draw: (function (a) { return function () { JLR.article(a.el, a, ctxFor(me, a)); if (me.hl && me.hl.a === a) applyHl(me); }; })(op.a) };
           io.observe(e);
         } else if (op.type === "lazy") blk = lazySection(me, doc, op);
+        else if (op.type === "mokuji") blk = mokuji(me, doc, op, ops);
         else {
-          e = el(doc, "div", op.cls || "blk");
+          e = el(doc, "div", op.cls || "blk"); if (op.id) e.id = op.id;
           blk = { el: e, draw: (function (host, node) { return function () { host.replaceChildren(); JLR.block(host, node, ctxFor(me, null)); }; })(e, op.node) };
         }
         blk.draw(); me.blocks.push(blk);

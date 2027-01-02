@@ -1,4 +1,4 @@
-/* 使い方（マニュアル）　help.css 1.6.2　sympos㈱　色と字の指定は法令集（l/law.css）と同じ */
+/* 使い方（マニュアル）　help.css 1.8.0　sympos㈱　色と字の指定は法令集（l/law.css）と同じ */
 :root{--paper:#fff;--ink:#16181d;--sub:#5f6875;--rule:#dde2e9;--chrome:#f4f6f9;--accent:#14538a;--accent-weak:#e7eff7;--num:#c8321e;
 --gothic:"Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif}
 *{box-sizing:border-box}

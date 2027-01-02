@@ -1,4 +1,4 @@
-/* サイトのトップ（../index.html。法令集と規則集の共通の入口） top.css 1.6.2　sympos㈱
+/* サイトのトップ（../index.html。法令集と規則集の共通の入口） top.css 1.8.0　sympos㈱
    帯・ボタン・切替の見た目は law.css と共通。ここには、トップだけのものを書く */
 .entry{padding:1.9rem 2rem 5rem;max-width:66rem;font-family:var(--gothic)}
 .entry .lead{max-width:52rem}

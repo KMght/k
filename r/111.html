@@ -226,7 +226,7 @@ mark.live{background:var(--mark-live)}
 /* 末尾の注意の中の長いURLで、狭い画面が横に動かないようにする */
 .notes li{overflow-wrap:anywhere}
 /* 法令集とそろえる ここまで */
-</style><link rel="stylesheet" href="../l/bar.css?v=1.6.2">
+</style><link rel="stylesheet" href="../l/bar.css?v=1.8.0">
 </head>
 <body>
 <header class="top">
@@ -567,17 +567,17 @@ mark.live{background:var(--mark-live)}
   }
 })();
 </script>
-<script src="../l/egov.js?v=1.6.2"></script>
-<script src="../l/quick-data.js?v=1.6.2"></script>
-<script src="../l/rules-snapshot.js?v=1.6.2"></script>
-<script src="../l/en-data.js?v=1.6.2"></script>
-<script src="../l/fav.js?v=1.6.2"></script>
-<script src="../l/voice.js?v=1.6.2"></script>
-<script src="../l/bar.js?v=1.6.2"></script>
-<script src="../l/rule.js?v=1.6.2"></script>
+<script src="../l/egov.js?v=1.8.0"></script>
+<script src="../l/quick-data.js?v=1.8.0"></script>
+<script src="../l/rules-snapshot.js?v=1.8.0"></script>
+<script src="../l/en-data.js?v=1.8.0"></script>
+<script src="../l/fav.js?v=1.8.0"></script>
+<script src="../l/voice.js?v=1.8.0"></script>
+<script src="../l/bar.js?v=1.8.0"></script>
+<script src="../l/rule.js?v=1.8.0"></script>
 <!-- 法令集とそろえる ここまで -->
 <!-- ページ用スクリプト ここから -->
-<script>/* rule-page-script 1.22.0 */
+<script>/* rule-page-script 1.23.0 */
 (function(){
   "use strict";
   var doc = document.getElementById("doc");
@@ -741,8 +741,19 @@ mark.live{background:var(--mark-live)}
     return last ? out + text.slice(last) : text;
   }
   
-  function toArabic(text){ return rewrite(text, function(n){ return String(n); }); }
-  function toKansuji(text){ return rewrite(text, toKan); }
+  /* 「五十万円」「二週間」のような、単位の付いた数量も算用数字にする（50万円。万・億は漢字のまま）。
+     決まりは法令集と同じ部品（l/egov.js）を使う。読めないときは、参照の番号だけを変える */
+  function half(s){ return s.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); }
+  function toArabic(text){
+    var t = rewrite(text, function(n){ return String(n); });
+    if (!window.JSA || !JSA.quantities || !t || !/[〇一二三四五六七八九十百千]/.test(t)) return t;
+    var q = JSA.quantities(t);
+    return q === t ? t : half(q);
+  }
+  /* 検索の語を漢数字にする。「50万円」→「五十万円」 */
+  function toKansuji(text){
+    return rewrite(text, toKan).replace(/[0-9０-９]+(?=[万億兆]|円|日|週間|か月|箇月|月|年|人|件|歳|回|倍|割|時間|分の)/g, function(s){ return toKan(parseInt(half(s), 10)) || s; });
+  }
 
   /* 書き換えるところ。本文・号の文・見出しのかっこ書き・別表・
      章節の見出しの番号（<span class="lbl">第一章</span>）。
@@ -998,8 +1009,8 @@ mark.live{background:var(--mark-live)}
   /* 「第111条」と入れても漢数字のページで当たるように、いま画面に出ている
      表記に合わせて検索語を読み替える */
   function forDisplay(term){
-    if (!term || term.indexOf("第") < 0) return term;
-    var v = arabicOn ? toArabic(term) : toKansuji(term);
+    if (!term) return term;
+    var v = arabicOn ? half(toArabic(term)) : toKansuji(term);
     return v || term;
   }
 

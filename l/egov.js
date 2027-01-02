@@ -50,8 +50,12 @@ var JSA = (function () {
 
 
   // 数量の単位がはっきりした場合だけ変換する。語の一部や「第三者」には触れない。
+  // 万以上は、「５０万」「１億５０００万」のように、万・億・兆を漢字のまま残す。
   function quantity(s) {
-    if (/^[〇一二三四五六七八九]+$/.test(s)) return toFullwidthDigits([...s].map(c=>KDIGIT[c]).join(""));
+    if (/^[〇一二三四五六七八九]+$/.test(s)) {
+      const d=[...s].map(c=>KDIGIT[c]).join("");
+      return d.length>4&&d[0]!=="0"&&d.length<16?grouped(Number(d)):toFullwidthDigits(d);
+    }
     let total=0, last=1e16;
     for (const part of s.matchAll(/([〇一二三四五六七八九十百千]*)([兆億万]|$)/g)) {
       if (!part[0]) break;
@@ -60,7 +64,17 @@ var JSA = (function () {
       if (unit>=last || n===null || n>=10000) return s;
       total+=unit*n; last=unit;
     }
-    return Number.isSafeInteger(total)?toFullwidthDigits(total):s;
+    return Number.isSafeInteger(total)?grouped(total):s;
+  }
+  // 12345 → １万２３４５
+  function grouped(n) {
+    if (n<1e4) return toFullwidthDigits(n);
+    let out="";
+    for (const [u,c] of [[1e12,"兆"],[1e8,"億"],[1e4,"万"],[1,""]]) {
+      const k=Math.floor(n/u); n-=k*u;
+      if (k) out+=toFullwidthDigits(k)+c;
+    }
+    return out;
   }
   function convertCitedNumbers(text) {
     let s=String(text).replace(/第([〇一二三四五六七八九十百千]+)(条|項|号|編|章|節)((?:の[〇一二三四五六七八九十百千]+)*)/g,
@@ -71,9 +85,14 @@ var JSA = (function () {
           i+m.length===tail.length && /^(部|方|切|定|般|括|環|連|日|月|年|人|種|つ|個|か月|箇月|分|時|円)/.test(rest)?m:"の"+quantity(b));
       });
     s=s.replace(/(前|次)([二三四五六七八九十百千]+)(項|条|号)/g,(_,a,n,u)=>a+quantity(n)+u);
+    return quantities(s);
+  }
+  // 単位の付いた数量だけを、算用数字にする（規則のページは、参照の番号を別に扱うので、これだけを使う）
+  function quantities(s) {
     return s.replace(/([〇一二三四五六七八九十百千万億兆]+)(平方キロメートル|平方センチメートル|平方メートル|立方メートル|キロメートル|センチメートル|ミリメートル|メートル|ヘクタール|キログラム|グラム|トン|リットル|パーセント|営業日|時間|週間|箇月|か月|カ月|ヶ月|ケ月|箇年|か年|年|月|日|円|歳|秒|名|人|件|倍|割|回|台|個|日間|週|分間|分の[〇一二三四五六七八九十百千]+)/g,
       (m,n,u,i,t)=>{
         const before=t.slice(0,i), after=t.slice(i+m.length);
+        if (/[数幾何]$/.test(before)) return m;   // 「数十万円」は、そのまま
         if (/同$/.test(before)&&n==="一" || /第$/.test(before) && /人|名|個/.test(u)) return m;
         if (u==="人" && /^(称|一|前)/.test(after) || u==="名" && /^義/.test(after)) return m;
         if (u==="個" && /^人/.test(after) || u==="日" && /^本/.test(after)) return m;
@@ -328,7 +347,7 @@ var JSA = (function () {
     }
     return refs;
   }
-  return {sourceLinks,kanjiToNumber,numToKanji,toFullwidthDigits,convertCitedNumbers,parseInput,
+  return {sourceLinks,kanjiToNumber,numToKanji,toFullwidthDigits,convertCitedNumbers,quantities,parseInput,
     lawLink,artKey,artKeyFromNum,artLabelFW,artLabelKanji,artValue,articleLink,
     ABBREV,resolveAbbrev,searchLaws,sortCandidates,citation};
 })();
