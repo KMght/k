@@ -1,4 +1,4 @@
-/* サイトのトップ（../index.html）と規則集のトップ（../r/index.html）　top.js 1.4.0　sympos㈱
+/* サイトのトップ（../index.html）と規則集のトップ（../r/index.html）　top.js 1.5.0　sympos㈱
    ・上の帯の検索窓・お気に入り・履歴・音声入力などは、法令集と共通の部品（bar.js）
    ・サイトのトップは、規則集のトップだったころのリンク（?q=語、#c0 など）を、規則集のトップへ送る
    ・規則集のトップは、並べ方を法令集のトップにそろえる（データは変えず、開いたときに見せ方だけを変える） */
@@ -15,7 +15,7 @@
   var bar = JSABar({
     root: PRE,
     lawUrl: lawUrl,
-    go: function (law, parsed) { location.href = law.rule ? bar.Rules.url(law.code, parsed.art, parsed.paragraph) : lawUrl(law.id, parsed.art, parsed.paragraph); },
+    go: function (law, parsed) { location.href = law.rule ? bar.Rules.url(law.code, parsed.art, parsed.paragraph, parsed.words) : lawUrl(law.id, parsed.art, parsed.paragraph) + JSABar.words(parsed.words); },
     changed: function () { draw(); }
   });
   var $ = bar.$, el = bar.el, btn = bar.btn, tray = $("tray");
@@ -37,7 +37,7 @@
   function setupRules() {
     var ex = el(null, "div", "ex"), filter = document.querySelector(".filter"), panel = $("ft-panel") || filter;
     el(ex, "span", "hint", "入れ方の例");
-    ["民訴規則53条", "民執規則21条", "民保規則13条", "刑訴規則217条の2", "破産規則"].forEach(function (s) { btn(ex, "btn", s, function () { bar.input.value = s; bar.search(s); }, s + " を検索"); });
+    ["民訴規則53条", "民執規則21条", "民保規則13条", "刑訴規則217条の2", "民訴規則 送達"].forEach(function (s) { btn(ex, "btn", s, function () { bar.input.value = s; bar.search(s); }, s + " を検索"); });
     filter.after(ex);
     secs = { fav: el(null, "section", "cat"), recent: el(null, "section", "cat") };
     (panel === filter ? ex : panel).after(secs.fav, secs.recent);

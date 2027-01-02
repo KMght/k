@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.4.0　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.5.0　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -27,7 +27,7 @@
     },
     go: function (law, parsed) {
       // サイトのトップの検索窓から来たとき（#q=…）は、この画面を履歴に残さない（「戻る」でトップに戻れるように）
-      var h = makeHash(law.id, parsed.art, parsed.paragraph), go = law.rule ? Rules.url(law.code, parsed.art, parsed.paragraph) : h;
+      var h = makeHash(law.id, parsed.art, parsed.paragraph) + JSABar.words(parsed.words), go = law.rule ? Rules.url(law.code, parsed.art, parsed.paragraph, parsed.words) : h;
       if (/^#q=/.test(location.hash)) { location.replace(go); return; }
       if (law.rule) { location.href = go; return; }
       if (location.hash === h) route(); else location.hash = h;
@@ -112,13 +112,15 @@
   /* ---------- URL（# の後ろ）の読み書き ---------- */
 
   function parseHash(h) {
+    var w = /^(#?[A-Za-z0-9]{10,40}(?:\.[^?]*)?)\?q=(.*)$/.exec(String(h || "")), find = "";   // 法令名と語で開いたとき（「憲法　学問」）
+    if (w) { h = w[1]; try { find = decodeURIComponent(w[2]).slice(0, 200); } catch (e) {} }
     try { h = decodeURIComponent(String(h || "").replace(/^#/, "")); } catch (e) { h = ""; }
     if (!h) return { home: true };
     if (h === "fav") return { home: true, fav: true };   // 規則集の「お気に入り」から
     if (h.indexOf("q=") === 0) return { q: h.slice(2, 302) };
     var m = h.match(/^([A-Za-z0-9]{10,40})(?:\.(.*))?$/);
     if (!m) return { q: h.slice(0, 300) };
-    var t = { lawId: m[1], art: null, p: null, item: null, anchor: "" }, a = m[2] || "", x;
+    var t = { lawId: m[1], art: null, p: null, item: null, anchor: "", find: find }, a = m[2] || "", x;
     if ((x = a.match(/^a(\d+(?:-\d+)*)(?:-p(\d+)(?:-(\d+(?:[-_]\d+)*))?)?$/))) {
       t.art = JSA.artKeyFromNum(x[1].replace(/-/g, "_")); t.p = +x[2] || null; t.item = x[3] || null;
     } else if ((x = a.match(/^Mp-(?:.*?)At_(\d+(?:_\d+)*)(?:-Pr_(\d+))?/))) {
@@ -135,6 +137,7 @@
     if (t.q != null) { showHome(); input.value = t.q; search(t.q); return; }
     if (cur && cur.id === t.lawId && !cur.failed) {
       closeTray(); cur.pending = t;
+      if (t.find) { cur.find = t; $("find").value = t.find; if (cur.ready) applyFind(cur); if (!t.art && !t.anchor) return; }
       if (!t.art && !t.anchor) { cur.pending = null; clearTarget(); cur.hl = null; hidePreview(cur); scrollTo(0, 0); }
       else tryFocus(cur);
     } else loadLaw(t);
@@ -149,7 +152,7 @@
     $("wrap").classList.add("single"); $("top").classList.remove("law");
     $("law-title").textContent = "【非公式】法令集"; $("law-title").removeAttribute("title"); $("law-number").textContent = "";
     document.title = "【非公式】法令集";
-    input.placeholder = "例　民法709条、民訴規則53条";
+    input.placeholder = "例　民法709条、憲法 学問";
     say(""); setBar(0); refreshHome(); scrollTo(0, 0);
   }
   function showView() {
@@ -216,7 +219,7 @@
       if (meta) hm.append(meta + "　／　");
       var a = el(hm, "a", "src", "e-Gov で開く");
       a.href = EGOV + me.id; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "e-Gov法令検索で、この法令を開きます";
-      JSABar.enLinks(hm, enPages(i.num));
+      bar.enLinks(hm, enPages(i.num), i.short);
       hm.append("　／　");
       var fb = btn(hm, "fav-all", "", function () { JSAFav.press(fb, favLaw(), function () { favFlip(favLaw()); }); });
       fb.id = "fav-law"; JSAFav.paint(fb, favLaw());
@@ -240,6 +243,7 @@
     var me = cur = { id: t.lawId, ready: false, failed: false, pending: t, arts: [], byKey: new Map(), blocks: [], info: null, curIdx: -1, hl: null, env: null, swapped: false };
     redrawSerial++;
     showView(); closeTray(); resetDoc(); setHeader(me, null);
+    if (t.find) { me.find = t; $("find").value = t.find; }
     say("読み込み中…"); $("loading").hidden = false; setBar(8); scrollTo(0, 0);
     $("egov-top").href = EGOV + me.id;
     var anchor = t.art ? "#Mp-At_" + JSA.artKey(t.art) : "";
@@ -430,6 +434,7 @@
       if (me.info) { JSAFav.refresh("l", me.id, me.info.short, caps); favToc(); }   // 一覧の名前と見出しの控えを、いまの表示に合わせる
       setTimeout(function () { if (token === loadSerial) setBar(0); }, 300);
       tryFocus(me);
+      if (me.find) applyFind(me);
     })();
   }
   function rerender() {
@@ -669,6 +674,16 @@
     });
     hls.forEach(function (h, c) { CSS.highlights.set("jl-hit-" + (c + 1), h); });
   }
+  // 「憲法　学問」のように、法令名と語で開いたとき：下の段の検索に語を入れた状態にし、最初に当たった条を出す（条も指定したときは、その条のまま）
+  function applyFind(me) {
+    var t = me.find, first;
+    me.find = null; runFind();
+    first = findHits[0];
+    if (!first) { say("「" + t.find + "」のある条は、この法令の本則に見つかりません。", true); return; }
+    if (t.art || t.anchor) return;
+    me.pending = null; hidePreview(me); clearTarget(); me.hl = null; say("");
+    if (first.el) jump(first.el);
+  }
   function findStep(dir) {
     var me = cur, pick = null, i;
     if (!me || !findHits.length) return;
@@ -725,7 +740,7 @@
     var n = $("view").hidden ? $("lead") : $("unofficial");
     if (n) n.scrollIntoView({ block: "start" });
   });
-  ["民法709条", "借地借家法38条2項", "民法423条の2", "民訴133", "民訴規則53条"].forEach(function (s) {
+  ["民法709条", "借地借家法38条2項", "民法423条の2", "民訴133", "民訴規則53条", "憲法 学問"].forEach(function (s) {
     btn($("examples"), "btn", s, function () { input.value = s; search(s); }, s + " を検索");
   });
   addEventListener("hashchange", route);

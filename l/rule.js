@@ -1,4 +1,4 @@
-/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.4.0　sympos㈱
+/* 規則集の規則のページ（../r/番号.html）を、法令集の法令の画面と同じ使い方にする　rule.js 1.5.0　sympos㈱
    ・上の帯を、法令集と同じ並びに組み直す。1段目：検索窓・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・123・かっこ内省略
      2段目：切替・非公式・「この規則の本文を検索」・今の位置（動きは bar.js。法令集と共通）
    ・条の左：☆登録・引用・本文・リンク・原本　　項の右クリック、項番号のクリック：その項の引用・本文・リンクのコピー
@@ -7,7 +7,7 @@
    そこから fold（かっこ内省略）を呼ぶ。この部品を読めないときは、規則のページは元のままの形で使える。 */
 "use strict";
 var JSARule = (function () {
-  var page = { on: false, fold: fold, view: null, place: null };
+  var page = { on: false, fold: fold, view: null, place: null, find: null, words: "" };   // words：開いたときに、本文の検索に入れる語
   var $ = function (id) { return document.getElementById(id); };
   var m = /(?:^|\/)(\d{3,6})(?:\.html?)?$/.exec(location.pathname), doc = $("doc"), q = $("q"), head = document.querySelector(".top");
   var h1 = document.querySelector(".doc-head h1"), meta = document.querySelector(".doc-head .meta"), row = head && head.querySelector(".crumb-row");
@@ -78,8 +78,9 @@ var JSARule = (function () {
         art: function () { var a = currentArt(), k = a && keyOf(a); return k ? JSA.artKeyFromNum(k) : null; }, hint: "開いている規則の中の語は、下の段の「この規則の本文を検索」で探せます。" };
     },
     go: function (law, parsed) {
-      if (!law.rule) location.href = lawUrl(law.id, parsed.art, parsed.paragraph);
-      else if (law.code !== ID) location.href = bar.Rules.url(law.code, parsed.art, parsed.paragraph);
+      if (!law.rule) location.href = lawUrl(law.id, parsed.art, parsed.paragraph) + JSABar.words(parsed.words);
+      else if (law.code !== ID) location.href = bar.Rules.url(law.code, parsed.art, parsed.paragraph, parsed.words);
+      else if (parsed.words && page.find) { page.find(parsed.words, !parsed.art); if (parsed.art) move("a" + [parsed.art.num].concat(parsed.art.branches).join("-") + (parsed.paragraph ? "-p" + parsed.paragraph : "")); }
       else if (!parsed.art) { if (location.hash) history.pushState(null, "", location.pathname + location.search); scrollTo(0, 0); }
       else move("a" + [parsed.art.num].concat(parsed.art.branches).join("-") + (parsed.paragraph ? "-p" + parsed.paragraph : ""));
     },
@@ -237,7 +238,7 @@ var JSARule = (function () {
     t.prepend.apply(t, (k ? [add("fav", "☆登録"), add("cite", "引用", "条の引用（規則名＋条番号）をコピー")] : []).concat(add("text", "本文", "この条の本文をコピー")));
   });
   var en = window.JSAEnData, pages = en && /^https:\/\/www\.japaneselawtranslation\.go\.jp\/ja\/laws\/view\/$/.test(en.view || "") && en.rules && Object.prototype.hasOwnProperty.call(en.rules, ID) ? en.rules[ID] : [];
-  JSABar.enLinks(meta, pages.filter(function (p) { return /^[0-9]{1,6}$/.test(String(p[0])); }).map(function (p) { return { url: en.view + p[0], part: String(p[1] || "") }; }));
+  bar.enLinks(meta, pages.filter(function (p) { return /^[0-9]{1,6}$/.test(String(p[0])); }).map(function (p) { return { url: en.view + p[0], part: String(p[1] || "") }; }), NAME);
   meta.append("　／　");
   var all = bar.btn(meta, "fav-all", "", function () { JSAFav.press(all, SELF, function () { bar.favFlip(SELF); }); }), toc = $("toc"), box = el(null, "div", "toc-fav");
   function paintAll() {
@@ -273,7 +274,19 @@ var JSARule = (function () {
   function measure() { document.documentElement.style.setProperty("--top", head.offsetHeight + "px"); }
   if (window.ResizeObserver) new ResizeObserver(measure).observe(head); else addEventListener("resize", measure);
   measure();
-  addEventListener("hashchange", function () { bar.closeTray(); arrive(); });
+  // 「民訴規則　送達」のように、規則名と語で来たとき（#a53?q=語、#?q=語）：語をアドレスから外して控え、ページ用スクリプトに渡す
+  function takeWords() {
+    var w = /^#([^?]*)\?q=(.*)$/.exec(location.hash);
+    if (!w) return "";
+    history.replaceState(null, "", location.pathname + location.search + (w[1] ? "#" + w[1] : ""));
+    return decode(w[2]).slice(0, 200);
+  }
+  page.words = takeWords();
+  addEventListener("hashchange", function (e) {
+    var w = takeWords();
+    bar.closeTray(); arrive();
+    if (w && page.find) { page.find(w, !location.hash); if (hashEl()) place(hashEl()); }
+  });
   setTimeout(arrive, 0);
   page.on = true;
   return page;

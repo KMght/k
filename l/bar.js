@@ -1,4 +1,4 @@
-/* 上の帯の部品　bar.js 1.4.0　sympos㈱
+/* 上の帯の部品　bar.js 1.5.0　sympos㈱
  * 検索窓（法令名・規則名と条番号）・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・コピーのメニューを、
  * 法令集（law.js）・規則のページ（rule.js）・サイトのトップと規則集のトップ（top.js）で共通に使う。
  * 画面ごとの違いは、呼ぶ側が渡す：
@@ -74,8 +74,8 @@ var JSABar = function (o) {
       });
       return exact.length ? exact : parts;
     }
-    function url(code, art, p) {
-      return ROOT + "r/" + code + ".html" + (art ? "#a" + [art.num].concat(art.branches).join("-") + (p ? "-p" + p : "") : "");
+    function url(code, art, p, words) {
+      return ROOT + "r/" + code + ".html" + (art || words ? "#" : "") + (art ? "a" + [art.num].concat(art.branches).join("-") + (p ? "-p" + p : "") : "") + JSABar.words(words);
     }
     function aliasOf(code) {
       var t = norm(titles[code] || "");
@@ -391,7 +391,7 @@ var JSABar = function (o) {
   function remember(law, parsed) {
     var title = law.rule ? law.title : shortTitle(law.title);
     if (!title) return;
-    var name = title + (parsed.art ? JSA.artLabelFW(parsed.art).slice(1).normalize("NFKC") + (parsed.paragraph ? "第" + parsed.paragraph + "項" : "") : "");
+    var name = title + (parsed.art ? JSA.artLabelFW(parsed.art).slice(1).normalize("NFKC") + (parsed.paragraph ? "第" + parsed.paragraph + "項" : "") : "") + (parsed.words ? " " + parsed.words : "");
     var recent = store.get("recent", []);
     if (!Array.isArray(recent)) recent = [];
     recent = [name].concat(recent.filter(function (x) { return x !== name; })).slice(0, 30);
@@ -421,28 +421,133 @@ var JSABar = function (o) {
     closeTray(); say(""); remember(law, parsed);
     o.go(law, parsed);
   }
+  // 手元の一覧（規則・主要100法令・一度開いた法令名・今開いている法令）だけで、名前が分かるか
+  function known(p, me) {
+    if (!p) return false;
+    if (!p.lawName) return !!(me && p.art);
+    var title = JSA.resolveAbbrev(p.lawName), names = store.get("names", {});
+    return !!((me && me.names.indexOf(title) >= 0) || Rules.search(p.lawName).length || Object.prototype.hasOwnProperty.call(Quick.ids, title) ||
+      (names && names.t && Object.prototype.hasOwnProperty.call(names.t, title)));
+  }
+  var Q = "\"\uFF02\u201C\u201D\u301D\u301E\u301F";   // 語を囲む引用符（本則の検索と同じ）
+  function read(s, words) { var p = JSA.parseInput(s); if (p && words) p.words = words; return p; }
+  // 「憲法　学問」「憲法 21条 表現」のように、名前（と条番号）の後ろに空白で区切った語があれば、分ける。
+  // → { parsed（words は語）, whole（語とせずに全部を名前と読んだもの。名前が手元の一覧にないときだけ） }
+  function split(raw, me) {
+    var parts = raw.match(new RegExp("[" + Q + "][^" + Q + "]*[" + Q + "]?|[^\\s\u3000" + Q + "]+", "g")) || [], k, p, rest;
+    if (parts.length < 2) return { parsed: read(raw) };
+    for (k = parts.length; k > 0; k--) {
+      p = read(parts.slice(0, k).join(""), parts.slice(k).join(" "));
+      if (known(p, me)) return { parsed: p };
+    }
+    p = JSA.parseInput(parts[0]); rest = parts.slice(1).join(" ");
+    // 法令を開いていて、先頭が法令名らしくないとき：全部を、開いている法令の中で探す語とみる
+    if (me && !(p && /(?:法|法律|憲法|令|規則|規程|条例|条約)$/.test(p.lawName))) return { parsed: { lawName: "", art: null, paragraph: null, words: parts.join(" ") } };
+    return { parsed: read(parts[0], rest), whole: JSA.parseInput(raw) };
+  }
+  // 空白なしで続けたとき（「憲法学問」。音声入力で起きやすい）：手元の一覧にある、いちばん長い名前で区切る
+  function cut(raw, me) {
+    for (var k = raw.length - 1; k > 1; k--) {
+      var p = read(raw.slice(0, k), raw.slice(k));
+      if (p && p.lawName && known(p, me)) return p;
+    }
+    return null;
+  }
+  function exactly(laws) { return laws.length === 1 && (laws[0].rule || laws[0].exact); }
   function search(raw) {
     closeTray();
-    var token = ++serial, me = o.me ? o.me() : null, base, parsed, p;
+    var token = ++serial, me = o.me ? o.me() : null, base, parsed, both, p;
     dirty = false; raw = String(raw || "").trim().slice(0, 300);
     // 「3条の2 2項」のように空白で区切った項・号は、「第」を補って枝番と読み違えないようにする
     raw = raw.replace(/([0-9０-９〇一二三四五六七八九十百千])[\s　]+(?=[0-9０-９〇一二三四五六七八九十百千]+[項号])/g, "$1第");
     // 法令を開いているときは「2項」だけでも、今の条の項として読む
     base = me && me.art();
     if (base && /^(第)?[一二三四五六七八九十百０-９0-9]+項$/.test(raw)) raw = JSA.artLabelFW(base) + "第" + raw.replace(/^第/, "");
-    parsed = JSA.parseInput(raw);
+    both = split(raw, me); parsed = both.parsed;
     if (!parsed || (!parsed.lawName && !me)) { say("法令名・規則名と条番号を入力してください。", true); return; }
     say("検索中…");
     if (me && (!parsed.lawName || me.names.indexOf(JSA.resolveAbbrev(parsed.lawName)) >= 0)) {
       p = Promise.resolve([me.law]);
-    } else p = resolve(parsed.lawName);
+    } else p = resolve(parsed.lawName).then(function (laws) {
+      if (!both.whole || !both.whole.lawName || exactly(laws)) return laws;
+      // 名前の途中に空白を入れただけかもしれないので、つなげた名前でも探す
+      return resolve(both.whole.lawName).then(function (w) { if (!w.length) return laws; parsed = both.whole; return w; });
+    }).then(function (laws) {
+      var c = laws.length ? null : cut(raw.replace(/[\s　]+/g, ""), me);
+      if (!c) return laws;
+      parsed = c;
+      return me && me.names.indexOf(JSA.resolveAbbrev(c.lawName)) >= 0 ? [me.law] : resolve(c.lawName);
+    });
     p.then(function (laws) {
       if (token !== serial) return;
       if (!laws.length) { say("該当する法令・規則がありません。正式名称でもお試しください。" + (me ? me.hint : ""), true); return; }
-      if (laws.length === 1 && (laws[0].rule || laws[0].exact)) { choose(laws[0], parsed); return; }
+      if (exactly(laws)) { choose(laws[0], parsed); return; }
       say("該当する法令を選んでください。");
       showCandidates(laws, parsed);
     }, function () { if (token === serial) say("法令を検索できません。通信状況を確かめてください。", true); });
+  }
+
+  /* ---------- 英訳（日本法令外国語訳データベースのページを、別のウィンドウで開くだけ） ----------
+   * 相手のサイトは、TOP を開いてからでないと法令のページを開けない決まりなので、2段階にする。
+   *   1回目　TOP を開き、この画面に「…の英訳へ進む」を出す。利用者が TOP を見てから押す
+   *   しばらくの間（最後に開いてから ENTER 分）は、直接開く。案内に回されたときのために「TOPから開き直す」を出す
+   * TOP を自動で通り抜ける作りにはしない。相手のサイトがどう応じたかは、こちらからは分からない */
+  var EN_HOME = "https://www.japaneselawtranslation.go.jp/", ENTER = 60 * 60000, enWin = null;
+  var EN_TIP = "日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを、別のウィンドウで開きます。翻訳は正文ではなく、最終改正版でないものも含まれます。";
+  function aside(url, below) {
+    var aw = screen.availWidth || 1200, ah = screen.availHeight || 800, size = "", top, h, old = enWin;
+    enWin = null;
+    if (innerWidth >= 700) {
+      h = Math.min(900, Math.max(400, ah - 80)); top = null;
+      // TOP は、この画面の「英訳へ進む」を隠さない位置に、低く開く
+      if (below) { top = Math.round((window.screenY || 0) + Math.max(0, outerHeight - innerHeight) + tray.getBoundingClientRect().bottom + 12); h = Math.max(300, Math.min(520, (screen.availTop || 0) + ah - top - 40)); }
+      size = ",width=" + Math.min(1100, Math.max(480, aw - 80)) + ",height=" + h + (top == null ? "" : ",top=" + top + ",left=" + Math.round((window.screenX || 0) + 40));
+    }
+    try { if (old && !old.closed) old.close(); } catch (e) {}
+    if (!below) { window.open(url, "_blank", "noopener,noreferrer" + size); return true; }   // noopener を付けると、開けたかどうかは返らない
+    if (!document.querySelector('meta[name="referrer"]')) { var m = el(document.head, "meta"); m.name = "referrer"; m.content = "no-referrer"; }   // どのページから来たかを渡さない
+    // TOP のウィンドウだけは、次に進むときにこちらから閉じるため、つながりを残して開く（法令のページは、つながりを渡さない）
+    try { enWin = window.open(url, "_blank", size.slice(1)); } catch (e) {}
+    return !!enWin;
+  }
+  function enTray(title) {
+    closeTray(); trayMode = "en"; tray.hidden = false;
+    var h = el(tray, "div", "tray-head"); el(h, "strong", null, title); return h;
+  }
+  function enDirect(page) {
+    store.set("enTop", Date.now());
+    var h = enTray("英訳");
+    el(h, "span", null, "別のウィンドウで開きました。"); el(h, "span", "sp");
+    btn(h, "btn", "TOPから開き直す", function () { enFirst(page); }); btn(h, "btn", "閉じる", closeTray);
+    el(tray, "p", "note", "英訳サイトに「TOP画面から操作してください」と出たときは、［TOPから開き直す］を押してください。");
+    aside(page.url, false);
+  }
+  function enFirst(page) {
+    var h = enTray("英訳"), go, ok;
+    go = btn(h, "btn go", page.name + "の英訳へ進む", function () { enDirect(page); });
+    el(h, "span", "sp"); btn(h, "btn", "閉じる", closeTray);
+    var note = el(tray, "p", "note", "英訳サイト（法務省）は、最初に TOP を開く決まりです。別のウィンドウに TOP が表示されたら、［" + page.name + "の英訳へ進む］を押してください。しばらくの間は、次から直接開きます。");
+    ok = aside(EN_HOME, true);
+    if (!ok) {
+      note.textContent = "別のウィンドウを開けませんでした。次のリンクから TOP を開き、その後で［" + page.name + "の英訳へ進む］を押してください。　";
+      var a = el(note, "a", null, "英訳サイトの TOP"); a.href = EN_HOME; a.target = "_blank"; a.rel = "noopener noreferrer";
+    }
+    go.focus({ preventScroll: true });
+  }
+  // pages：[{ url, part }]　name：法令・規則の名前
+  function enLinks(parent, pages, name) {
+    pages.forEach(function (p) {
+      parent.append("　／　");
+      var a = el(parent, "a", "src en", "英訳" + (p.part ? "（" + p.part + "）" : "")), page = { url: p.url, name: name + (p.part ? "（" + p.part + "）" : "") };
+      a.href = p.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = EN_TIP;
+      a.addEventListener("click", function (ev) {
+        // 新しいタブで開く操作（Ctrl+クリックなど）は、ブラウザーの普通の動きに任せる
+        if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        var d = Date.now() - store.get("enTop", 0);
+        if (d >= 0 && d < ENTER) enDirect(page); else enFirst(page);
+      });
+    });
   }
 
   /* ---------- 操作のつなぎ込み ---------- */
@@ -490,7 +595,7 @@ var JSABar = function (o) {
 
   return { $: $, el: el, btn: btn, store: store, norm: norm, Rules: Rules, Quick: Quick, say: say, toast: toast, copy: copy, showMenu: showMenu, hideMenu: hideMenu, twice: twice,
     closeTray: closeTray, trayOpen: function () { return !tray.hidden; }, getUsage: getUsage, getRecent: getRecent, lawRow: lawRow, recentRow: recentRow,
-    favFlip: favFlip, favUrl: favUrl, favLaws: favLaws, favNote: FAV_NOTE, favHow: FAV_HOW, fetchJson: fetchJson, shortTitle: shortTitle, search: search, setting: setting, input: input,
+    favFlip: favFlip, favUrl: favUrl, favLaws: favLaws, favNote: FAV_NOTE, favHow: FAV_HOW, enLinks: enLinks, fetchJson: fetchJson, shortTitle: shortTitle, search: search, setting: setting, input: input,
     typed: function () { return dirty; } };
 };
 // 条の目印　例　#408AC0000000109.a133-p2
@@ -504,21 +609,5 @@ JSABar.cite = function (name, art, p, item) {
   if (item) { parts = String(item).split("_"); s += (br && !p ? "第" : "") + fw(parts[0]) + "号" + parts.slice(1).map(function (x) { return "の" + fw(x); }).join(""); }
   return s;
 };
-// 「英訳」のリンクを並べる（日本法令外国語訳データベースのページを、別のウィンドウで開くだけ）。pages：[{ url, part }]
-JSABar.enLinks = function (parent, pages) {
-  var EN_TIP = "日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを、別のウィンドウで開きます。翻訳は正文ではなく、最終改正版でないものも含まれます。";
-  function openAside(ev) {
-    // 新しいタブで開く操作（Ctrl+クリックなど）と、幅の狭い画面は、ブラウザーの普通の動きに任せる
-    if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || window.innerWidth < 700) return;
-    var w = Math.min(1100, Math.max(480, (screen.availWidth || 1200) - 80)), h = Math.min(900, Math.max(400, (screen.availHeight || 800) - 80));
-    try { window.open(this.href, "_blank", "noopener,noreferrer,width=" + w + ",height=" + h); ev.preventDefault(); } catch (e) {}
-  }
-  pages.forEach(function (p) {
-    parent.append("　／　");
-    var a = document.createElement("a");
-    a.className = "src en"; a.textContent = "英訳" + (p.part ? "（" + p.part + "）" : "");
-    a.href = p.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = EN_TIP;
-    a.addEventListener("click", openAside);
-    parent.append(a);
-  });
-};
+// 探す語を、アドレスの # の後ろに付ける形にする（# の後ろなので、サイトの置き場には送られない）
+JSABar.words = function (w) { return w ? "?q=" + encodeURIComponent(w) : ""; };

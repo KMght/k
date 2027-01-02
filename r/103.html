@@ -226,7 +226,7 @@ mark.live{background:var(--mark-live)}
 /* 末尾の注意の中の長いURLで、狭い画面が横に動かないようにする */
 .notes li{overflow-wrap:anywhere}
 /* 法令集とそろえる ここまで */
-</style><link rel="stylesheet" href="../l/bar.css?v=1.4.0">
+</style><link rel="stylesheet" href="../l/bar.css?v=1.5.0">
 </head>
 <body>
 <header class="top">
@@ -473,17 +473,17 @@ mark.live{background:var(--mark-live)}
   }
 })();
 </script>
-<script src="../l/egov.js?v=1.4.0"></script>
-<script src="../l/quick-data.js?v=1.4.0"></script>
-<script src="../l/rules-snapshot.js?v=1.4.0"></script>
-<script src="../l/en-data.js?v=1.4.0"></script>
-<script src="../l/fav.js?v=1.4.0"></script>
-<script src="../l/voice.js?v=1.4.0"></script>
-<script src="../l/bar.js?v=1.4.0"></script>
-<script src="../l/rule.js?v=1.4.0"></script>
+<script src="../l/egov.js?v=1.5.0"></script>
+<script src="../l/quick-data.js?v=1.5.0"></script>
+<script src="../l/rules-snapshot.js?v=1.5.0"></script>
+<script src="../l/en-data.js?v=1.5.0"></script>
+<script src="../l/fav.js?v=1.5.0"></script>
+<script src="../l/voice.js?v=1.5.0"></script>
+<script src="../l/bar.js?v=1.5.0"></script>
+<script src="../l/rule.js?v=1.5.0"></script>
 <!-- 法令集とそろえる ここまで -->
 <!-- ページ用スクリプト ここから -->
-<script>/* rule-page-script 1.21.0 */
+<script>/* rule-page-script 1.22.0 */
 (function(){
   "use strict";
   var doc = document.getElementById("doc");
@@ -865,7 +865,7 @@ mark.live{background:var(--mark-live)}
      開いた後に位置がずれる原因を問わない)。読む人が動かしたら、そこでやめる。
      本文検索から来たとき(?q=)は、下の専用の処理に任せる */
   (function(){
-    if (/[?&]q=/.test(location.search)) return;
+    if (/[?&]q=/.test(location.search) || (RULE && RULE.words)) return;
     var lastTop = null, until = Date.now() + 5000;
     function check(){
       if (movedByReader || Date.now() > until){ clearInterval(timer); return; }
@@ -1297,10 +1297,16 @@ mark.live{background:var(--mark-live)}
      #a53 の条にある最初の該当箇所に合わせる。?q= はアドレスから外して、
      「リンク」ボタンでコピーするURLに検索語が混ざらないようにする */
   (function(){
-    var m = /[?&]q=([^&#]+)/.exec(location.search);
-    if (!m) return;
-    var term = "";
-    try { term = decodeURIComponent(m[1].replace(/\+/g, " ")).trim(); } catch(e){ return; }
+    /* 上の検索窓に「民訴規則　送達」と入れて来たときは、共通の部品が語を渡す。開いているページの中では RULE.find を呼ぶ */
+    if (RULE) RULE.find = function(word, go){
+      clearTimeout(timer);
+      input.value = word;
+      highlight(word);
+      if (go && hits.length) focusHit(0, true);
+    };
+    var m = /[?&]q=([^&#]+)/.exec(location.search), term = RULE ? RULE.words : "";
+    if (!m && !term) return;
+    try { if (!term) term = decodeURIComponent(m[1].replace(/\+/g, " ")).trim(); } catch(e){ return; }
     if (!term) return;
     input.value = term;
     highlight(term);
@@ -1326,6 +1332,7 @@ mark.live{background:var(--mark-live)}
     }
     if (at >= 0) focusHit(at, true);
     else if (target) target.scrollIntoView({block:"start", behavior:"instant"});
+    else if (hits.length) focusHit(0, true);      /* 条の指定がないときは、最初の該当箇所へ */
     try { history.replaceState(null, "", location.pathname + location.hash); } catch(e){}
   })();
 })();
