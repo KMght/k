@@ -1,4 +1,4 @@
-/* 音声入力　voice.js 1.6.1　sympos㈱
+/* 音声入力　voice.js 1.6.2　sympos㈱
    サイトのトップ・法令集・規則集の検索窓で共通に使う。マイクのボタンを押すと、すぐに聞き取りを始める。
    聞き取った文字は話している間も検索窓に入れ、声が止まって少しすると、そのまま検索する。
    聞き取れないときは、どこで止まったか（マイク・声・認識サービス）を言う。
@@ -27,6 +27,13 @@ var JSAVoice = (function () {
     "language-not-supported": "このブラウザーは、日本語の音声認識に対応していません。Chrome で開いてください。"
   };
 
+  // iPhone・iPad（どのブラウザーも中身は同じ）では、聞き取りを途中で打ち切ると、次から音が届かなくなることが報告されている（WebKit 321436。2026年8月～）。
+  // そのため、こちらからは打ち切らず、ブラウザーが自分で終わるのを待つ
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var IOS_NOTE = "iPhone・iPad では、2回目から聞き取れなくなる、ブラウザー側の不具合が報告されています。ブラウザーのアプリをいったん終了し、開き直してください。";
+  var live = null, used = false;   // live：まだ終わっていない聞き取り（同時には1つしか動かせない）　used：このタブで1度は始まった（ページを移っても続く）
+  try { used = sessionStorage.getItem("jl.voiceUsed") === "1"; } catch (e) {}
+
   function draw(host, opt) {
     var Engine = window.SpeechRecognition || window.webkitSpeechRecognition, h = el(host, "div", "tray-head");
     el(h, "strong", null, "音声入力");
@@ -36,7 +43,7 @@ var JSAVoice = (function () {
       return function () {};
     }
     var langs = { langs: ["ja-JP"], processLocally: true }, canLocal = "processLocally" in Engine.prototype, local = canLocal && !!opt.local;
-    var rec = null, said = "", timer = 0, watch = 0, closing = false, dead = false, turn = 0;
+    var rec = null, said = "", timer = 0, watch = 0, closing = false, dead = false, turn = 0, tries = 0, wait = 0;
     var out = el(h, "span", "heard");
     out.setAttribute("role", "status");
     el(h, "span", "sp");
@@ -55,7 +62,7 @@ var JSAVoice = (function () {
     function idle() { bStop.hidden = true; bAgain.hidden = false; }
     function quit() {   // 聞き取りをやめる（検索もしない）
       var r = rec;
-      turn++; rec = null; closing = false; clearTimeout(timer); clearTimeout(watch);
+      turn++; rec = null; closing = false; clearTimeout(timer); clearTimeout(watch); clearTimeout(wait);
       if (r) { try { r.abort(); } catch (e) {} }
     }
     function fail(text, code) { quit(); out.textContent = text + (code ? "（" + code + "）" : ""); idle(); }
@@ -64,8 +71,8 @@ var JSAVoice = (function () {
     function wrapUp() {
       if (!rec || closing) { finish(); return; }
       closing = true;
-      try { rec.stop(); } catch (e) {}
-      timer = setTimeout(finish, 1000);
+      if (!IOS) { try { rec.stop(); } catch (e) {} }
+      timer = setTimeout(finish, IOS ? 4000 : 1000);
     }
     function install() {
       var my = turn;
@@ -77,8 +84,21 @@ var JSAVoice = (function () {
         if (ok) start(); else out.textContent = "日本語パックを追加できませんでした。";
       });
     }
-    function listen(onDevice, retried) {
-      var r, my = ++turn, stage = 0;   // stage　0：応答なし　1：始まった　2：音が届いた　3：声と分かった
+    // すぐに切れたとき（ブラウザーの側の都合で起きる）は、少し置いて自動でやり直す（2回まで）
+    function retry(onDevice, retried) {
+      if (tries >= 2) return false;
+      tries++; quit(); out.textContent = "聞き取りをやり直しています…";
+      wait = setTimeout(function () { listen(onDevice, retried); }, tries * 400);
+      return true;
+    }
+    function listen(onDevice, retried, since) {
+      // 前の聞き取りが終わりきる前に始めると、次が始まらないことがあるので、終わるのを待つ（1.5秒まで）
+      if (live && Date.now() - (since = since || Date.now()) < 1500) {
+        out.textContent = "聞き取りの準備をしています…"; bStop.hidden = false; bAgain.hidden = true;
+        wait = setTimeout(function () { listen(onDevice, retried, since); }, 50);
+        return;
+      }
+      var r, my = ++turn, second = used, over = false, t0 = Date.now(), stage = 0;   // stage　0：応答なし　1：始まった　2：音が届いた　3：声と分かった
       function mine() { return !dead && my === turn; }
       function up(n) { return function () { if (mine()) stage = Math.max(stage, n); }; }
       try {
@@ -86,8 +106,8 @@ var JSAVoice = (function () {
         if (onDevice) { r.processLocally = true; if (!r.processLocally) throw Error(); }
       } catch (e) { fail("この環境では、端末の中だけの認識を使えません。下のチェックを外してください。"); return; }
       r.lang = "ja-JP"; r.interimResults = true; r.maxAlternatives = 1;
-      r.continuous = !/Android/.test(navigator.userAgent);   // 途中の短い間（「民法…709条」）で切らない。Android では同じ文字が重なるので使わない
-      r.onstart = up(1); r.onaudiostart = up(1); r.onsoundstart = up(2); r.onspeechstart = up(3);
+      r.continuous = !IOS && !/Android/.test(navigator.userAgent);   // 途中の短い間（「民法…709条」）で切らない。Android では同じ文字が重なるので使わない
+      r.onstart = function () { used = true; try { sessionStorage.setItem("jl.voiceUsed", "1"); } catch (e) {} if (mine()) stage = Math.max(stage, 1); }; r.onaudiostart = up(1); r.onsoundstart = up(2); r.onspeechstart = up(3);
       r.onresult = function (e) {
         var s = "", i, t;
         if (!mine()) return;
@@ -100,8 +120,9 @@ var JSAVoice = (function () {
         if (!closing) { clearTimeout(timer); timer = setTimeout(wrapUp, pause(t)); }
       };
       r.onerror = function (e) {
-        if (!mine() || said) return;      // 文字が取れた後の知らせは、気にしない（onend で検索する）
+        if (!mine() || said || over) return;      // 文字が取れた後の知らせは、気にしない（onend で検索する）
         var c = String(e.error || "");
+        if (c === "aborted" && retry(onDevice, retried)) { over = true; return; }
         // 外の認識サービスが使えないときは、端末の中の認識に切り替えてみる
         if (!onDevice && !retried && canLocal && /^(?:network|service-not-allowed|language-not-supported)$/.test(c) && typeof Engine.available === "function") {
           out.textContent = "別の方法で試しています…";
@@ -110,30 +131,40 @@ var JSAVoice = (function () {
             if (ok) { listen(true, true); return; }
             fail(ERR[c], c);
           });
-          rec = null; r.onend = null; clearTimeout(watch);
+          rec = null; over = true; clearTimeout(watch);
           return;
         }
+        over = true;
         fail(ERR[c] || "音声入力に失敗しました。もう一度お試しください。", c || "理由の知らせなし");
       };
       r.onend = function () {
-        if (!mine()) return;
+        if (live === r) live = null;
+        if (!mine() || over) return;
         rec = null;
+        if (!said && stage < 2 && Date.now() - t0 < 1500 && retry(onDevice, retried)) return;
+        if (!said && stage < 2 && IOS && second) { fail(IOS_NOTE); return; }
         if (!said) { fail(stage < 2 ? "マイクの音が届きませんでした。" + MIC : "音は届きましたが、言葉として聞き取れませんでした。もう一度、はっきり話してください。"); return; }
         if (closing) { finish(); return; }
         // 認識が先に終わったとき：待ち時間の残りを待たずに、少しだけ置いて検索する
         clearTimeout(timer); timer = setTimeout(finish, 600);
       };
       try { r.start(); } catch (e) { fail("音声入力を始められませんでした。", e && e.name); return; }
-      rec = r; bStop.hidden = false; bAgain.hidden = true;
+      rec = live = r; bStop.hidden = false; bAgain.hidden = true;
       out.textContent = "聞き取り中…　話してください";
       // いつまでも何も起きないとき
-      watch = setTimeout(function () {
+      function silent() {
         if (!mine() || said) return;
+        if (IOS && second && stage < 2) { fail(IOS_NOTE, "応答なし" + stage); return; }
         fail(stage === 0 ? "ブラウザーの音声認識が応答しません。ブラウザーの画面を全部閉じ、開き直してから、もう一度お試しください。" : stage === 1 ? "マイクの音が届きません。" + MIC : "音は届いていますが、文字になりません。通信の状態を確かめて、もう一度お試しください。", "応答なし" + stage);
-      }, 12000);
+      }
+      // 2回目からで、5秒たっても音が届かないときは、1度だけ作り直す（1回目は、マイクの許可を待っていることがあるので、しない）
+      watch = setTimeout(function () {
+        if (second && !IOS && !tries && stage < 2 && mine() && !said) { tries = 1; retry(onDevice, retried); return; }
+        watch = setTimeout(silent, 7000);
+      }, 5000);
     }
     function start() {
-      quit(); said = ""; bAdd.hidden = true;
+      quit(); said = ""; tries = 0; bAdd.hidden = true;
       if (!local || typeof Engine.available !== "function") { listen(local); return; }
       var my = turn;
       bStop.hidden = true; bAgain.hidden = true; out.textContent = "日本語の対応状況を確かめています…";
@@ -146,7 +177,8 @@ var JSAVoice = (function () {
       });
     }
     start();
-    return function () { dead = true; quit(); };
+    addEventListener("pagehide", quit);   // ほかのページに移るときは、聞き取りを残さない
+    return function () { dead = true; quit(); removeEventListener("pagehide", quit); };
   }
   return { draw: draw };
 })();

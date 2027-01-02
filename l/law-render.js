@@ -1,4 +1,4 @@
-/* 法令集 law-render.js 1.6.1　sympos㈱
+/* 法令集 law-render.js 1.6.2　sympos㈱
  * e-Gov 法令API（Version 2）の法令本文（JSON。{tag,attr,children} の木）を、画面の部品にする。
  * ・受け取ったデータは、文字として置くだけにする（innerHTML は使わない）。
  * ・法令のデータは保存しない。版を選ぶ処理も持たない（日付を指定しないで受け取った版だけを扱う）。
