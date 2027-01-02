@@ -1,4 +1,4 @@
-/* 使い方（マニュアル）　help.js 1.8.0　sympos㈱
+/* 使い方（マニュアル）　help.js 1.8.1　sympos㈱
    法令集・規則集の画面の右側に開いたとき（.inside）は、読んでいた所を覚え、Esc と絵の拡大を、開いた側（l/bar.js）に伝える。 */
 "use strict";
 (function () {

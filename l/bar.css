@@ -1,4 +1,4 @@
-/* 上の帯と、そこから開く欄の見た目　bar.css 1.8.0　sympos㈱
+/* 上の帯と、そこから開く欄の見た目　bar.css 1.8.1　sympos㈱
    サイトのトップ・法令集・規則集のトップ・規則のページで共通に使う（動きは bar.js）。
    規則のページでは、ページの中の定義より後に読み込む。本文の見た目は、ここに書かない。 */
 [hidden]{display:none!important}
@@ -99,6 +99,9 @@ padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:non
 .toast.show{display:block}
 .temp{position:fixed;left:-99rem;top:0}
 /* 本文の前の目次（法令集・規則のページで共通） */
+/* JavaScript が止められているときの案内 */
+.noscript{font-family:var(--gothic);font-size:.9rem;line-height:1.8;border:1px solid #b3261e;border-radius:3px;background:#fdf1ef;color:#1a1a1a;padding:.7rem 1rem;margin:0 0 1.4rem}
+.top .noscript{margin:.5rem 0 0;padding:.4rem .8rem}
 .mokuji{font-family:var(--gothic);font-size:.9rem;line-height:1.75;border:1px solid var(--rule);border-radius:3px;background:var(--paper);padding:.5rem 1rem;margin:0 0 2rem}
 .mokuji summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .mokuji ul{list-style:none;margin:.3rem 0 .3rem;padding:0}
@@ -167,6 +170,7 @@ html.helping{overflow:hidden}
 .top.law .top-tools{gap:.3rem;flex:1 1 100%;min-width:0}
 .top.law .top-tools>.btn{padding:.18rem .4rem}
 .top .search-box{flex:1 1 calc(100% - 3.2rem);min-width:0}
+.top.no-mic .search-box{flex-basis:100%}
 .top .top-tools #jump input{flex:1;width:0;min-width:0;max-width:none}
 .top .top-tools{flex:1 1 100%;min-width:0}
 }

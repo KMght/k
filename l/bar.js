@@ -1,4 +1,4 @@
-/* 上の帯の部品　bar.js 1.8.0　sympos㈱
+/* 上の帯の部品　bar.js 1.8.1　sympos㈱
  * 検索窓（法令名・規則名と条番号）・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・使い方・コピーのメニューを、
  * 法令集（law.js）・規則のページ（rule.js）・サイトのトップと規則集のトップ（top.js）で共通に使う。
  * 画面ごとの違いは、呼ぶ側が渡す：
@@ -158,7 +158,13 @@ var JSABar = function (o) {
 
   /* ---------- 帯の下に開く欄：お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力 ---------- */
 
-  var tray = $("tray"), trayMode = "", stopVoice = null, voiceTyped = null;
+  var tray = $("tray"), trayMode = "", stopVoice = null;
+  // iPhone・iPad には、マイクのボタンを出さない。ブラウザーの音声認識が2回目から効かなくなる不具合があり（WebKit 321436）、
+  // 検索窓を押せば、キーボードのマイクで話せるため（v1.8.1）
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    if ($("b-voice")) $("b-voice").remove();
+    $("top").classList.add("no-mic"); store.del("voiceKeys");
+  }
   var TRAYS = {};
   [["fav", "b-fav"], ["recent", "b-recent"], ["quick", "b-quick"], ["rules", "b-rules"], ["voice", "b-voice"]].forEach(function (x) { if ($(x[1])) TRAYS[x[0]] = x[1]; });
   var hereFav = [];
@@ -341,13 +347,10 @@ var JSABar = function (o) {
     box.classList.add("listening");
     stop = JSAVoice.draw(host, {
       close: closeTray, local: store.get("voiceLocal", false) === true, setLocal: function (v) { store.set("voiceLocal", v); },
-      keys: store.get("voiceKeys", true) !== false, setKeys: function (v) { store.set("voiceKeys", v); },
-      focus: function () { input.focus({ preventScroll: true }); }, blur: function () { input.blur(); },
       onText: function (s) { input.value = s; dirty = true; serial++; },
       onDone: function (s) { search(s); }
     });
-    voiceTyped = stop.typed;
-    stopVoice = function () { stopVoice = voiceTyped = null; box.classList.remove("listening"); stop(); };
+    stopVoice = function () { stopVoice = null; box.classList.remove("listening"); stop(); };
   }
 
   /* ---------- 法令名から法令IDを探す ---------- */
@@ -652,7 +655,7 @@ var JSABar = function (o) {
 
   $("jump").addEventListener("submit", function (e) { e.preventDefault(); search(input.value); });
   // 聞き取りの途中で手で打ち始めたら、音声入力をやめる（打った文字を上書きしない）
-  input.addEventListener("input", function (e) { dirty = true; serial++; if (trayMode === "voice" && !(voiceTyped && voiceTyped(input.value, e))) closeTray(); });
+  input.addEventListener("input", function () { dirty = true; serial++; if (trayMode === "voice") closeTray(); });
   Object.keys(TRAYS).forEach(function (k) { $(TRAYS[k]).addEventListener("click", function () { openTray(k); }); });
   document.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target)) hideMenu(); }, true);
   // 画面を動かしたらメニューを閉じる（動いていないスクロールの知らせでは閉じない）
