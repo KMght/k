@@ -1,4 +1,4 @@
-/* 上の帯と、そこから開く欄の見た目　bar.css 1.5.0　sympos㈱
+/* 上の帯と、そこから開く欄の見た目　bar.css 1.6.1　sympos㈱
    サイトのトップ・法令集・規則集のトップ・規則のページで共通に使う（動きは bar.js）。
    規則のページでは、ページの中の定義より後に読み込む。本文の見た目は、ここに書かない。 */
 [hidden]{display:none!important}
@@ -19,6 +19,7 @@ border:1px solid var(--rule);border-radius:2px;padding:.2rem .3rem .2rem .5rem;m
 color:var(--ink);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;white-space:nowrap}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .btn[aria-pressed="true"],.btn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed="true"]:hover,.btn[aria-expanded="true"]:hover{color:#fff}
 .btn.go{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.mic{padding:.2rem .45rem;line-height:1}
 .btn.mic svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;vertical-align:middle}
@@ -97,6 +98,25 @@ background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
 padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:none}
 .toast.show{display:block}
 .temp{position:fixed;left:-99rem;top:0}
+/* 使い方（画面の右側に開くマニュアル） */
+:root{--help-w:clamp(24rem,38vw,40rem)}
+.btn.b-help{font-weight:700;padding-left:.45rem;padding-right:.45rem}
+.help-go{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0 0}
+.help-go .btn{text-decoration:none;color:var(--accent);padding:.34rem .9rem;font-size:.84rem;font-family:var(--gothic)}
+.help-side{position:fixed;right:0;bottom:0;top:var(--help-top,6rem);width:var(--help-w);z-index:26;display:flex;flex-direction:column;
+background:var(--paper);border-left:1px solid var(--rule);box-shadow:-3px 0 12px rgba(0,0,0,.12);font-family:var(--gothic);font-size:.85rem}
+.help-head{display:flex;align-items:center;gap:.5rem;padding:.35rem .9rem;background:var(--chrome);border-bottom:1px solid var(--rule)}
+.help-head strong{font-size:.95rem}
+.help-head .sp{margin-left:auto}
+.help-head a.btn{text-decoration:none}
+.help-side iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}
+.help-big{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:1.2rem;border:0;background:rgba(15,20,28,.72);cursor:zoom-out}
+.help-big img{max-width:100%;max-height:100%;background:#fff}
+@media (min-width:1101px){html.helping :is(.wrap,.entry){margin-right:var(--help-w)}}
+@media (max-width:700px){
+.help-side{top:0;width:100%;border-left:0;z-index:60}
+html.helping{overflow:hidden}
+}
 /* 広い画面：検索の欄を左に寄せ、本文の左端の位置から始める（名前が長いときだけ、その後ろ）。
    法令番号は、残った所に薄く出す（全部は、本文の上の名前の下にある） */
 @media (min-width:901px){
@@ -106,6 +126,8 @@ padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:non
 .top.law #findbox{order:1}
 .top.law #crumb,.top.law #msg{order:2}
 }
+/* トップは、幅1280でも1段に収める */
+@media (min-width:1241px) and (max-width:1340px){.top:not(.law) .search-box input{width:14.5rem}}
 /* 名前が長くても、検索の欄が次の段に落ちないようにする（名前は途中までにし、全部は、触れたときと、本文の上に出す） */
 @media (min-width:1240px){
 .top.law .top-inner{flex-wrap:nowrap}
@@ -133,5 +155,6 @@ padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:non
 .find label{white-space:normal;width:5.6em;line-height:1.25}
 }
 @media print{
-.menu,.fav-all{display:none!important}
+.menu,.fav-all,.help-side,.help-big{display:none!important}
+html.helping :is(.wrap,.entry){margin-right:0!important}
 }

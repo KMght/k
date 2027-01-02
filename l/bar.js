@@ -1,5 +1,5 @@
-/* 上の帯の部品　bar.js 1.5.0　sympos㈱
- * 検索窓（法令名・規則名と条番号）・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・コピーのメニューを、
+/* 上の帯の部品　bar.js 1.6.1　sympos㈱
+ * 検索窓（法令名・規則名と条番号）・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・使い方・コピーのメニューを、
  * 法令集（law.js）・規則のページ（rule.js）・サイトのトップと規則集のトップ（top.js）で共通に使う。
  * 画面ごとの違いは、呼ぶ側が渡す：
  *   root     このページから見た、サイトのトップの場所（"" 又は "../"）
@@ -550,6 +550,69 @@ var JSABar = function (o) {
     });
   }
 
+  /* ---------- 使い方（h フォルダのマニュアル）を、画面の右側に開く ----------
+   * 開いたままで検索やコピーができ、ほかの法令・規則に移っても開いたままにする（このタブの中だけで覚える）。
+   * 広い画面では本文を左に寄せ、狭い画面では全面に出す。読んでいた所は、マニュアルの側（h/help.js）が覚える */
+  var Help = (function () {
+    var HOME = ROOT + "h/", root = document.documentElement, side = null, frame = null, big = null, tools = document.querySelector("#top .top-tools"), b;
+    function mem(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+    function file() { var p = null; try { p = JSON.parse(mem("jl.helpPos")); } catch (e) {} return p && p.p === "full.html" ? "full.html" : "index.html"; }
+    function isOpen() { return !!side && !side.hidden; }
+    function fit() { if (isOpen()) root.style.setProperty("--help-top", $("top").offsetHeight + "px"); }
+    // 本文の幅が変わっても、読んでいる所を動かさない
+    function steady(fn) {
+      var box = document.querySelector("main"), x = box && box.getBoundingClientRect().left + 60, top = $("top").offsetHeight, e = null, i, y;
+      for (i = 14; scrollY > 0 && box && !e && i < 400; i += 16) { e = document.elementFromPoint(x, top + i); e = e && e.closest("main article, main p, main li, main h2"); }
+      y = e && e.getBoundingClientRect().top;
+      fn();
+      // 画面の外の条の高さは、描くまで分からないので、落ち着くまで数回合わせ直す
+      (function fix(n) { var d = e ? e.getBoundingClientRect().top - y : 0; if (Math.abs(d) >= 1) scrollBy(0, d); if (e && n) requestAnimationFrame(function () { fix(n - 1); }); })(8);
+    }
+    function build() {
+      side = el(document.body, "aside", "help-side"); side.id = "help"; side.setAttribute("aria-label", "使い方");
+      var h = el(side, "div", "help-head"), a;
+      el(h, "strong", null, "使い方"); el(h, "span", "sp");
+      a = el(h, "a", "btn", "別のタブで開く"); a.target = "_blank"; a.rel = "noopener"; a.href = HOME + file();
+      a.addEventListener("click", function () { a.href = HOME + file(); });
+      btn(h, "btn", "閉じる", shut);
+      frame = el(side, "iframe"); frame.title = "使い方（マニュアル）"; frame.src = HOME + file();
+    }
+    function open(want) {
+      steady(function () { if (!side) build(); side.hidden = false; root.classList.add("helping"); });
+      b.setAttribute("aria-expanded", "true"); mem("jl.help", "1"); fit();
+      if (want && want !== file()) { mem("jl.helpPos", JSON.stringify({ p: want, y: 0 })); try { frame.contentWindow.location.replace(HOME + want); } catch (e) { frame.src = HOME + want; } }
+    }
+    function shut() {
+      if (big) { big.remove(); big = null; }
+      var inside = side.contains(document.activeElement);
+      steady(function () { side.hidden = true; root.classList.remove("helping"); });
+      b.setAttribute("aria-expanded", "false"); mem("jl.help", null);
+      if (inside) b.focus({ preventScroll: true });
+    }
+    function flip() { if (isOpen()) shut(); else open(); }
+    function zoom(src, alt) {
+      if (!/^img\/[\w-]+\.png$/.test(src)) return;
+      if (big) big.remove();
+      big = btn(document.body, "help-big", null, function () { big.remove(); big = null; frame.focus(); }, "大きい絵を閉じる");
+      var i = el(big, "img"); i.src = HOME + src; i.alt = alt; big.focus();
+    }
+    // マニュアルの側からの知らせ（Esc が押された・絵が押された）
+    addEventListener("message", function (e) {
+      if (!frame || e.source !== frame.contentWindow || !e.data || typeof e.data !== "object") return;
+      if (e.data.help === "close") shut();
+      else if (e.data.help === "img") zoom(String(e.data.src), String(e.data.alt || ""));
+    });
+    // ページの中の「かんたん操作ガイド」「操作マニュアル」も、右側に開く（新しいタブで開く操作は、ブラウザーに任せる）
+    document.querySelectorAll("a[data-help]").forEach(function (a) {
+      a.addEventListener("click", function (e) { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(a.getAttribute("data-help")); });
+    });
+    b = btn(tools, "btn b-help", "？", flip, "使い方（画面の右側にマニュアルを開きます）");
+    b.id = "b-help"; b.setAttribute("aria-expanded", "false");
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($("top")); else addEventListener("resize", fit);
+    if (mem("jl.help")) open();
+    return { flip: flip, escape: function () { if (big) big.click(); else if (isOpen()) shut(); else return false; return true; } };
+  })();
+
   /* ---------- 操作のつなぎ込み ---------- */
 
   $("jump").addEventListener("submit", function (e) { e.preventDefault(); search(input.value); });
@@ -563,12 +626,14 @@ var JSABar = function (o) {
     if (e.key === "Escape") {
       if (!menu.hidden) hideMenu();
       else if (!tray.hidden) { closeTray(); input.focus({ preventScroll: true }); }
-      else if (o.escape) o.escape();
+      else if (!Help.escape() && o.escape) o.escape();
     } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && /^[cl]$/i.test(e.key)) {
       // 今読んでいる条の本文（C）・リンク（L）をコピーする。ブラウザーによっては、ブラウザー自身の機能が先に動く
       if (o.key && o.key(/c/i.test(e.key) ? "text" : "link")) e.preventDefault();
     } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) {
       e.preventDefault(); input.focus({ preventScroll: true }); input.select();
+    } else if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) {
+      e.preventDefault(); Help.flip();
     }
   });
   // 帯の中の欄に文字を打つと、ブラウザーが「帯の下に隠れている」と見て画面を動かすことがある。打つ間だけ、移動先の余白を外して防ぐ

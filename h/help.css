@@ -1,0 +1,52 @@
+/* 使い方（マニュアル）　help.css 1.6.1　sympos㈱　色と字の指定は法令集（l/law.css）と同じ */
+:root{--paper:#fff;--ink:#16181d;--sub:#5f6875;--rule:#dde2e9;--chrome:#f4f6f9;--accent:#14538a;--accent-weak:#e7eff7;--num:#c8321e;
+--gothic:"Yu Gothic UI","Yu Gothic","YuGothic","Hiragino Sans","Noto Sans JP","Meiryo",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:3.6rem}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--gothic);font-size:16px;line-height:1.8}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.5rem .8rem;flex-wrap:wrap;background:var(--chrome);border-bottom:1px solid var(--rule);padding:.5rem 1.2rem;font-size:.82rem}
+.bar .sp{margin-left:auto}
+.bar>a{text-decoration:none;border:1px solid var(--rule);border-radius:2px;background:var(--paper);padding:.15rem .6rem;white-space:nowrap}
+.bar>a:hover{border-color:var(--accent)}
+.sw{display:inline-flex;border:1px solid var(--accent);border-radius:3px;overflow:hidden}
+.sw a{padding:.15rem .9rem;background:var(--paper);text-decoration:none;white-space:nowrap}
+.sw a+a{border-left:1px solid var(--accent)}
+.sw a.on{background:var(--accent);color:#fff;font-weight:700}
+main{max-width:56rem;padding:1.6rem 1.6rem 5rem}
+h1{font-size:1.45rem;margin:0;line-height:1.5}
+.ver{color:var(--sub);font-size:.82rem;margin:.1rem 0 1.2rem}
+h2{font-size:1.25rem;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:.2rem;margin:2.8rem 0 .9rem;line-height:1.5}
+h3{font-size:1.04rem;color:var(--accent);margin:1.7rem 0 .4rem;line-height:1.6}
+p{margin:.4rem 0 .7rem}
+.small{font-size:.85rem}
+.sub{color:var(--sub)}
+.k{display:inline-block;border:1px solid #8a97a6;border-radius:3px;background:#f1f4f8;padding:0 .4em;margin:0 .15em;font-size:.9em;line-height:1.55;white-space:nowrap}
+.toc{list-style:none;margin:.6rem 0 1.4rem;padding:.8rem 1rem;background:var(--chrome);columns:2;column-gap:1.6rem}
+.toc li{break-inside:avoid;padding:.1rem 0}
+.toc a{text-decoration:none}
+.toc a:hover{text-decoration:underline}
+figure{margin:.6rem 0 .8rem}
+.shot{display:block;width:fit-content;max-width:100%;cursor:zoom-in}
+.shot img{display:block;max-width:100%;height:auto}
+figcaption{font-size:.8rem;color:var(--sub);margin-top:.15rem}
+.num{list-style:none;margin:.5rem 0 1rem;padding:0;counter-reset:n}
+.num li{counter-increment:n;position:relative;padding:.16rem 0 .16rem 2.2rem}
+.num li::before{content:counter(n);position:absolute;left:0;top:.28rem;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--num);color:#fff;font-weight:700;font-size:.85rem;line-height:1.5rem;text-align:center}
+table{width:100%;border-collapse:collapse;margin:.7rem 0 1.1rem;font-size:.92rem;line-height:1.65}
+th,td{border:1px solid var(--rule);padding:.35rem .6rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:var(--accent);color:#fff;font-weight:700}
+.box{border:1px solid var(--accent);background:#eaf1f8;padding:.55rem .9rem;margin:.9rem 0 1.2rem;font-size:.92rem}
+.box p{margin:.15rem 0}
+.box b{color:var(--accent);margin-right:.7em}
+.box.warn{border-color:#b3261e;background:#fdf1ef}
+.box.warn b{color:#b3261e}
+.foot{color:var(--sub);font-size:.8rem;margin-top:2.6rem;border-top:1px solid var(--rule);padding-top:.7rem}
+.inside .out{display:none}
+.inside body{font-size:15px}
+.inside .bar{padding:.4rem .9rem}
+.inside main{padding:1rem .9rem 3rem}
+@media (max-width:30rem){.toc{columns:1}}
+@media (max-width:40rem){main{padding:1.1rem 1rem 4rem}}
+@media print{.bar{display:none}}

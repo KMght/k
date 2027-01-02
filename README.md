@@ -19,6 +19,7 @@
 ```
 index.html          サイトのトップ（法令集と規則集の入口）
 l/index.html        法令集
+h/index.html        使い方（マニュアル）
 r/index.html        規則集の総目次（分野別・規則名でしぼり込み可）
 r/100.html          規則の本文（3桁IDがファイル名）
 r/100.json          同じ規則の構造データ

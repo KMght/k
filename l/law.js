@@ -1,4 +1,4 @@
-/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.5.0　sympos㈱
+/* 法令集（法令の条文検索。最高裁判所規則集と一体） law.js 1.6.1　sympos㈱
  * 法令の本文は、開くたびに e-Gov 法令API（Version 2）から読んで表示する。このサイトには保存しない。
  * してはいけないこと（設計の決まり）
  *   ・法令の版を日付ごとに持たない。API の時点指定を使わない。文書の日付でリンク先の版を選ばない。
@@ -50,7 +50,7 @@
   var twice = bar.twice, closeTray = bar.closeTray, getUsage = bar.getUsage, getRecent = bar.getRecent, favFlip = bar.favFlip, favLaws = bar.favLaws, shortTitle = bar.shortTitle, search = bar.search, input = bar.input, fetchJson = bar.fetchJson;
   var view = { numeral: store.get("numeral", false) === true, omit: store.get("omit", false) === true };
   Rules.ready();
-  function measure() { document.documentElement.style.setProperty("--top", $("top").offsetHeight + "px"); }
+  function measure() { document.documentElement.style.setProperty("--top", $("top").offsetHeight + "px"); watchArts(); }
   function setBar(pct) { $("bar").style.width = pct ? Math.min(100, pct) + "%" : "0"; }
   function refreshHome() {
     if (!$("home").hidden) drawHome();
@@ -561,14 +561,24 @@
     $("toc-list").replaceChildren(root);
   }
   var vis = new Set(), curTimer = 0;
-  var io = new IntersectionObserver(function (es) {
+  // 今の位置は、上の帯のすぐ下の条で見る。帯の高さは画面の幅で変わるので、変わったら見張り直す
+  var io = null, ioTop = 0;
+  function seen(es) {
     es.forEach(function (e) {
       var a = elMap.get(e.target);
       if (!a) return;
       if (e.isIntersecting) vis.add(a.idx); else vis.delete(a.idx);
     });
     if (!curTimer) curTimer = setTimeout(updateCurrent, 120);
-  }, { rootMargin: "-130px 0px -45% 0px" });
+  }
+  function watchArts() {
+    var h = $("top").offsetHeight;
+    if (io && Math.abs(h - ioTop) < 5) return;
+    if (io) io.disconnect();
+    vis.clear(); ioTop = h;
+    io = new IntersectionObserver(seen, { rootMargin: "-" + (h + 10) + "px 0px -" + Math.max(0, Math.min(45, Math.round(100 - (h + 160) / innerHeight * 100))) + "% 0px" });
+    if (cur) cur.arts.forEach(function (a) { if (a.el) io.observe(a.el); });
+  }
   function updateCurrent() {
     curTimer = 0;
     var me = cur, idx, old, a, t, r, tr;
