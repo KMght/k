@@ -1,0 +1,134 @@
+/* 上の帯と、そこから開く欄の見た目　bar.css 1.3.0　sympos㈱
+   サイトのトップ・法令集・規則集のトップ・規則のページで共通に使う（動きは bar.js）。
+   規則のページでは、ページの中の定義より後に読み込む。本文の見た目は、ここに書かない。 */
+[hidden]{display:none!important}
+html.typing{scroll-padding-top:0!important}
+.top{
+position:sticky;top:0;z-index:30;background:var(--chrome);
+border-bottom:1px solid var(--rule);font-family:var(--gothic);
+}
+.top-inner{display:flex;align-items:baseline;gap:.5rem .9rem;flex-wrap:wrap;padding:.6rem 1.2rem}
+.law-title{font-size:1.12rem;font-weight:700;letter-spacing:.02em;margin:0}
+.law-number{font-size:.8rem;color:var(--sub);margin-left:.2rem}
+.top-tools{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.search-box{display:flex;align-items:center;gap:.35rem;background:var(--paper);
+border:1px solid var(--rule);border-radius:2px;padding:.2rem .3rem .2rem .5rem;margin:0}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box input{border:0;outline:0;font:inherit;font-size:.9rem;width:17rem;max-width:60vw;background:transparent;color:inherit}
+.btn{background:var(--paper);border:1px solid var(--rule);border-radius:2px;
+color:var(--ink);font-size:.78rem;padding:.28rem .6rem;line-height:1.4;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn[aria-pressed="true"],.btn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.mic{padding:.2rem .45rem;line-height:1}
+.btn.mic svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;vertical-align:middle}
+.crumb{padding:.3rem 1.2rem;border-top:1px solid var(--rule);background:var(--paper);
+font-family:var(--gothic);font-size:.78rem;color:var(--sub);min-height:1.7rem}
+.crumb-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-top:.25rem;padding-bottom:.25rem}
+/* 規則のページの帯は、動きの部品（rule.js）が id と .law を付ける */
+/* トップ（法令・規則を開いていないとき。.law が付いていない）は、上の帯を1段にする。切替は1段目の左端。2段目は、知らせがあるときだけ出す */
+.top-inner>.sw{align-self:center}
+.top.law .top-inner>.sw,.top:not(.law) .crumb-links,.top:not(.law) .law-number{display:none}
+.top[id]:not(.law):not(.has-msg) .crumb-row{display:none}
+.crumb-links{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.crumb-row .home-link{font-size:.74rem;padding:.08rem .5rem}
+.msg{margin-left:auto;color:var(--accent);font-weight:700}
+.msg.error{color:#b3261e}
+.bar{height:2px;background:var(--accent);width:0;transition:width .15s}
+/* ------------------------------------------------- 候補・履歴・六法・規則集 */
+.tray{border-top:1px solid var(--rule);background:var(--paper);padding:.7rem 1.2rem .9rem;
+max-height:min(60vh,30rem);overflow:auto;font-size:.85rem}
+.tray-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem;
+border-bottom:2px solid var(--ink);padding-bottom:.4rem}
+.tray-head strong{font-size:1rem}
+.tray-head .sp{margin-left:auto}
+.tray-head .note{margin:0}
+.tray input[type=search]{font:inherit;font-size:.85rem;border:1px solid var(--rule);border-radius:2px;
+padding:.3rem .6rem;width:16rem;max-width:100%}
+.tray .note{font-size:.76rem;color:var(--sub);margin:.5rem 0 0;line-height:1.7}
+.tabs{display:flex;gap:.25rem}
+.heard{margin-top:.5rem;font-weight:700;color:var(--accent);min-height:1.5em}
+/* 一覧（規則集のトップの一覧と同じ見た目。名前を押すと開く） */
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr));column-gap:1.6rem;font-family:var(--gothic)}
+.pick{display:flex;align-items:flex-start;gap:.4rem;min-width:0;padding:.55rem 0;border-bottom:1px solid var(--rule)}
+.pick .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font-size:1rem;line-height:1.5;
+color:var(--accent);font-weight:700;overflow-wrap:anywhere}
+.pick a.open{text-decoration:none}
+.tray .fav-h{font-family:var(--gothic);font-size:.8rem;font-weight:700;color:var(--sub);margin:.9rem 0 0}
+/* 目次の上の「お気に入りの条」 */
+.toc-fav{position:sticky;top:0;z-index:1;max-height:min(11rem,35vh);overflow-y:auto;background:var(--paper);
+padding:.3rem 0 .5rem;margin:0 0 .8rem;border-bottom:1px solid var(--rule)}
+.toc-fav[hidden]{display:none}
+.toc .toc-fav h2{color:#9a5b00;margin:0 0 .2rem}
+.toc .toc-fav a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .open:hover{text-decoration:underline}
+.pick .sub{display:inline-block;width:100%;font-size:.74rem;font-weight:400;color:var(--sub);margin-top:.12rem}
+.pick .mini{background:none;border:1px solid var(--rule);border-radius:2px;font-size:.7rem;
+padding:.02rem .4rem;color:var(--sub);margin-top:.2rem}
+.pick .mini:hover{border-color:var(--accent);color:var(--accent)}
+/* 本則（本文）を検索（上の帯の2段目の右。上の段の検索窓＝条を開く、とは段と形を分ける） */
+.crumb-row #crumb{flex:1 1 6rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb-row .msg{flex:1 1 6rem;min-width:0;margin-left:0}
+.crumb-row .msg:empty{display:none}
+.top.has-msg #crumb{display:none}
+.find{display:flex;gap:.3rem;align-items:center;flex:0 0 auto;min-width:0}
+.find[hidden]{display:none}
+.find label{font-size:.74rem;font-weight:700;color:var(--accent);white-space:nowrap}
+.find input{font:inherit;font-size:.8rem;border:1px solid var(--rule);border-radius:2px;padding:.12rem .4rem;width:12rem;background:var(--paper);color:inherit}
+.find input:focus{border-color:var(--accent);outline:0}
+.find .n{font-size:.75rem;color:var(--accent);font-weight:700;min-width:2.2rem;text-align:right;white-space:nowrap}
+.find .btn{font-size:.72rem;padding:.08rem .45rem}
+.art-tools .fav.on{visibility:visible;color:#9a5b00}
+.fav-all{font:inherit;cursor:pointer;background:none;border:1px solid var(--rule);border-radius:2px;color:var(--accent);padding:.05rem .5rem;white-space:nowrap}
+.fav-all:hover{border-color:var(--accent)}
+.fav-all.on,.btn.fav-here.on{color:#9a5b00;border-color:#e6c36a;background:#fff4d6}
+.omitted{background:var(--chrome);border:1px solid var(--rule);border-radius:2px;color:var(--sub);
+font-size:.8em;padding:0 .25em;margin:0 .1em;line-height:1.3;vertical-align:baseline}
+.omitted:hover{border-color:var(--accent);color:var(--accent)}
+.menu{position:fixed;z-index:70;background:var(--paper);border:1px solid var(--rule);border-radius:3px;
+box-shadow:0 4px 16px rgba(0,0,0,.18);padding:.25rem;display:flex;flex-direction:column;min-width:14rem}
+.menu button{background:none;border:0;text-align:left;font-size:.82rem;padding:.4rem .7rem;border-radius:2px;color:var(--ink)}
+.menu button:hover,.menu button:focus{background:var(--accent-weak);color:var(--accent);outline:0}
+.toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);
+background:var(--ink);color:#fff;font-family:var(--gothic);font-size:.8rem;
+padding:.5rem .9rem;border-radius:3px;pointer-events:none;z-index:80;display:none}
+.toast.show{display:block}
+.temp{position:fixed;left:-99rem;top:0}
+/* 広い画面：検索の欄を左に寄せ、本文の左端の位置から始める（名前が長いときだけ、その後ろ）。
+   法令番号は、残った所に薄く出す（全部は、本文の上の名前の下にある） */
+@media (min-width:901px){
+.top.law .law-title{min-width:18.9rem}
+.top.law .law-number{order:1;flex:1 1 0;min-width:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.law .crumb-links{min-width:19.2rem}
+.top.law #findbox{order:1}
+.top.law #crumb,.top.law #msg{order:2}
+}
+/* 名前が長くても、検索の欄が次の段に落ちないようにする（名前は途中までにし、全部は、触れたときと、本文の上に出す） */
+@media (min-width:1240px){
+.top.law .top-inner{flex-wrap:nowrap}
+.top.law .law-title{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.law .top-tools{flex:none;flex-wrap:nowrap}
+}
+@media (max-width:900px){
+.top-inner{padding:.5rem .7rem}
+.crumb,.tray{padding-left:.7rem;padding-right:.7rem}
+.crumb-row #crumb{flex-basis:100%;order:5;min-height:1.5rem}
+.crumb-row .msg{flex-basis:100%;order:5;min-height:1.5rem}
+.find{flex:1 1 100%;min-width:0;order:6}
+.find input{flex:1 1 6rem;width:auto;min-width:0;font-size:16px}
+}
+/* 幅の狭い画面では、帯を低くする（番号と施行日は、本文の上の名前の下にある） */
+@media (max-width:640px){
+.top.law .law-number{display:none}
+.top.law .top-inner{gap:.3rem .7rem;padding:.35rem .7rem}
+.top.law .top-tools{gap:.3rem;flex:1 1 100%;min-width:0}
+.top.law .top-tools>.btn{padding:.18rem .4rem}
+.top.law .search-box{flex:1 1 100%;min-width:0}
+.top.law .search-box input{flex:1;width:0;min-width:0;max-width:none}
+}
+@media (max-width:420px){
+.find label{white-space:normal;width:5.6em;line-height:1.25}
+}
+@media print{
+.menu,.fav-all{display:none!important}
+}

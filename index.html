@@ -5,13 +5,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://laws.e-gov.go.jp; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>【非公式】法令・最高裁判所規則集</title>
-<link rel="stylesheet" href="l/law.css?v=1.2.0">
-<link rel="stylesheet" href="l/top.css?v=1.2.0">
+<link rel="stylesheet" href="l/law.css?v=1.3.0">
+<link rel="stylesheet" href="l/bar.css?v=1.3.0">
+<link rel="stylesheet" href="l/top.css?v=1.3.0">
 </head>
 <body>
-<header class="top">
+<header class="top" id="top">
   <div class="top-inner">
     <nav class="sw" aria-label="サイトの中の移動"><a class="on" href="index.html" aria-current="page">トップ</a><a href="l/index.html" title="法令集のトップ（法令の一覧）を開きます">法令集</a><a href="r/index.html" title="最高裁判所規則集のトップ（規則の一覧と本文の検索）を開きます">規則集</a></nav>
     <h1 class="law-title">【非公式】法令・最高裁判所規則集</h1>
@@ -25,6 +26,7 @@
       <button type="button" class="btn mic" id="b-voice" aria-expanded="false" title="音声入力" aria-label="音声入力"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6"/></svg></button>
     </div>
   </div>
+  <div class="crumb crumb-row"><span class="msg" id="msg" role="status" aria-live="polite"></span></div>
   <div class="tray" id="tray" hidden></div>
 </header>
 <main class="entry">
@@ -78,10 +80,14 @@
 <span>正確な内容は、法令は e-Gov法令検索で、規則は原本PDFで、ご確認ください。詳しい注意は、法令集と規則集のそれぞれのトップに書いています。</span>
 <span>誤りのご指摘・ご連絡は、<a href="https://github.com/KMght/k/issues" target="_blank" rel="noopener">GitHub の Issues（連絡用の掲示板）</a>へお願いします。書き込んだ内容は公開されます。</span>
 </span></span></p>
-  <div class="foot">法令・最高裁判所規則集 1.2.0</div>
+  <div class="foot">法令・最高裁判所規則集 1.3.0</div>
 </main>
-<script src="l/fav.js?v=1.2.0"></script>
-<script src="l/voice.js?v=1.2.0"></script>
-<script src="l/top.js?v=1.2.0"></script>
+<script src="l/egov.js?v=1.3.0"></script>
+<script src="l/quick-data.js?v=1.3.0"></script>
+<script src="l/rules-snapshot.js?v=1.3.0"></script>
+<script src="l/fav.js?v=1.3.0"></script>
+<script src="l/voice.js?v=1.3.0"></script>
+<script src="l/bar.js?v=1.3.0"></script>
+<script src="l/top.js?v=1.3.0"></script>
 </body>
 </html>

@@ -207,21 +207,26 @@ mark.live{background:var(--mark-live)}
 .art-head .caption{display:inline;margin:0;font-size:.95em}
 .art-head+.para{margin-top:0}
 #doc[data-l-style] .pno{margin-right:0}
-/* 幅の狭い画面では、条のボタン（登録・リンク・原本）をいつも見せる（行は空いているのに、触るまで見えなかった） */
-@media (max-width:900px){.art-tools{visibility:visible}}
+/* 上の帯を組み直す前の形が、一瞬見えないようにする（組み直せないときは、1秒後に元の形で出る） */
+.top:not(.law) .top-tools{animation:l-wait 1s step-end}
+@keyframes l-wait{from{visibility:hidden}to{visibility:visible}}
+/* 条へ移ったときの位置は、法令集と同じく帯のすぐ下（余白は、ページ用スクリプトが帯の高さから決める） */
+.top.law~.wrap :is(.art,.div-head,.raw,.anchor-alias,#unofficial){scroll-margin-top:0}
+/* 目次は、上の帯の実際の高さに合わせる */
+@media (min-width:901px){.toc{top:var(--top,5.6rem);max-height:calc(100vh - var(--top,5.6rem))}}
+@media (max-width:900px){.toc{top:var(--top,5.6rem);height:calc(100vh - var(--top,5.6rem))}}
+/* 条の左のボタン（登録・引用・本文・リンク・原本）。「原本 p.○」は2行に折り返し、本文の1文字目に重ねない */
+.art-tools{-webkit-user-select:none;user-select:none}
+@media (min-width:901px){
+.art-tools button,.art-tools a{text-align:left;padding-left:0;padding-right:0}
+.art-tools .src{width:min-content;white-space:normal;word-break:keep-all;line-height:1.3}
+}
+/* 幅の狭い画面では、条のボタンをいつも見せる（行は空いているのに、触るまで見えなかった） */
+@media (max-width:900px){.art-tools{visibility:visible;flex-wrap:wrap}}
 /* 末尾の注意の中の長いURLで、狭い画面が横に動かないようにする */
 .notes li{overflow-wrap:anywhere}
-/* 検索の欄を左に寄せる（法令集と同じ） */
-.top .top-tools{margin-left:0;flex-wrap:wrap}
-/* 広い画面：検索の欄を左に寄せ、本文の左端の位置から始める（規則名が長いときだけ、その後ろ）。
-   規則番号と施行日は、残った所に薄く出す（全部は、本文の上の規則名の下にある） */
-@media (min-width:901px){
-.top .law-title{min-width:18.9rem}
-.top .numeral-switch,.top .numeral-mode{order:1}
-.top .law-number{order:2;flex:1 1 0;min-width:0;margin-left:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
 /* 法令集とそろえる ここまで */
-</style>
+</style><link rel="stylesheet" href="../l/bar.css?v=1.3.0">
 </head>
 <body>
 <header class="top">
@@ -259,7 +264,7 @@ mark.live{background:var(--mark-live)}
     <aside class="unofficial" id="unofficial" aria-label="このページについての注意">
       <p><strong>【非公式】</strong>このページは、sympos㈱が、裁判所が公開している規則のPDFを機械的にHTMLへ変換した<strong>非公式</strong>の資料です。裁判所が作成・確認したものではありません。</p>
       <p>変換の過程で誤りや脱落が生じているおそれがあり、改正にも自動では追随しません。<strong>正確な内容は、必ず<a href="https://www.courts.go.jp/assets/kateisaibannshoiinnkaikisoku.pdf" target="_blank" rel="noopener">原本PDF（裁判所ウェブサイト）</a>で確認してください。</strong>各条の「原本 p.○」から該当ページを開けます。</p>
-      <p>画面上部の「漢数字／123」で、条番号などを算用数字（号は丸数字）に置き換えて表示できます。これは読みやすくするための表示で、原文の表記ではありません。</p>
+      <p>画面上部の「123」「かっこ内省略」は、読みやすくするための表示で、原文の表記ではありません。かっこ書きには例外や適用範囲が含まれます。引用の前に、全文を確認してください。</p>
       <p>別表・読替表などの<strong>表は、列の区切りがなくなり、文字の順序が原本と違って表示されることがあります。</strong>表は必ず原本PDFで確認してください。</p>
     </aside>
     <div id="doc">
@@ -289,16 +294,15 @@ mark.live{background:var(--mark-live)}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- 法令集とそろえる ここから -->
-<script>/* rule-page-addon 1.6.0 */
+<script>/* rule-page-addon 1.7.0 */
 /* 法令集（../l/）と同じ並びにそろえる。ページのデータは変えず、開いたときに並べ替える。
    ・条名の後ろに見出しを並べる（「第二条（見出し）」）。本文は次の行から
    ・第2項以下に項番号がある条は、第1項の頭にも「１　」を付ける（項番号は全角の数字＋全角の空白）
    ・ページの末尾に「法令集トップ」のボタンを置く（上の帯の切替「トップ｜法令集｜規則集」は、ページに書いてある）
    ・本文の中の他の法令へのリンクを、e-Gov から法令集に向ける（リンク先の法令と条は、ページの
      データのまま。法令集は、開くたびに e-Gov から今の条文を読んで表示する）
-   ・お気に入り（規則と条の登録）のボタンを置く。動きと保存は法令集の fav.js（法令集と共通の一覧）
-   ・英訳がある規則は、上の帯に「英訳」のボタンを置く（相手のサイトのページを別のウィンドウで開くだけ。
-     対応表は法令集の en-data.js。英訳の本文は持たない。条の位置は合わせない）
+   ・上の帯（検索窓・お気に入り・履歴・法令を選ぶ・規則を選ぶ・音声入力・123・かっこ内省略）、条の左のボタン、
+     英訳は、この後に読み込む法令集と共通の部品（../l/rule.js）が受け持つ
    下のページ用スクリプトが本文を読み込む前に済ませる（表記の切り替え・検索の後も形が保たれる） */
 (function(){
   "use strict";
@@ -439,66 +443,6 @@ mark.live{background:var(--mark-live)}
       }
     })();
 
-    /* 「英訳」のボタン（英訳がある規則だけ。対応表を読めなければ、何も出さない） */
-    (function(){
-      var row = document.querySelector(".crumb-row");
-      var home = row && row.querySelector(".sw");
-      var id = /(?:^|\/)([0-9]+)(?:\.html?)?$/.exec(location.pathname);
-      if (!home || !id || row.querySelector(".l-en")) return;
-      var VIEW = "https://www.japaneselawtranslation.go.jp/ja/laws/view/";
-      var TIP = "日本法令外国語訳データベース（法務省）の、日本語と英語を並べたページを、別のウィンドウで開きます。"
-        + "翻訳は正文ではなく、最終改正版でないものも含まれます。";
-      function openAside(ev){
-        /* 新しいタブで開く操作（Ctrl+クリックなど）と、幅の狭い画面は、ブラウザーの普通の動きに任せる */
-        if (ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey || window.innerWidth < 700) return;
-        var w = Math.min(1100, Math.max(480, (screen.availWidth || 1200) - 80));
-        var h = Math.min(900, Math.max(400, (screen.availHeight || 800) - 80));
-        try {
-          window.open(this.href, "_blank", "noopener,noreferrer,width=" + w + ",height=" + h);
-          ev.preventDefault();
-        } catch (e) {}
-      }
-      var s = document.createElement("script");
-      s.src = ROOT + "l/en-data.js";
-      s.onload = function(){
-        try {
-          var d = window.JSAEnData;
-          var list = d && d.view === VIEW && d.rules && Object.prototype.hasOwnProperty.call(d.rules, id[1]) ? d.rules[id[1]] : null;
-          if (!list || !list.length || row.querySelector(".l-en")) return;
-          var after = home;
-          for (var i = 0; i < list.length; i++){
-            if (!/^[0-9]{1,6}$/.test(String(list[i][0]))) continue;
-            var a = document.createElement("a");
-            a.className = "home-link l-en";
-            a.href = VIEW + list[i][0];
-            a.target = "_blank";
-            a.rel = "noopener noreferrer";
-            a.title = TIP;
-            a.textContent = "英訳" + (list[i][1] ? "（" + list[i][1] + "）" : "");
-            a.addEventListener("click", openAside);
-            after.parentNode.insertBefore(a, after.nextSibling);
-            after.parentNode.insertBefore(document.createTextNode(" "), a);
-            after = a;
-          }
-        } catch (e) {
-          if (window.console && console.warn) console.warn(e);
-        }
-      };
-      document.head.appendChild(s);
-    })();
-
-    /* お気に入り：ボタンの動きも登録の保存も、法令集の fav.js が受け持つ（読めなければ、何も出さない） */
-    (function(){
-      if (!document.querySelector(".crumb-row .sw")) return;
-      var s = document.createElement("script");
-      s.src = ROOT + "l/fav.js";
-      s.onload = function(){
-        try { if (window.JSAFav) window.JSAFav.rulePage(ROOT + "index.html#fav"); }
-        catch (e) { if (window.console && console.warn) console.warn(e); }
-      };
-      document.head.appendChild(s);
-    })();
-
     /* 並べ方が原文と違うことの断り書き */
     var note = document.getElementById("unofficial");
     if (note && !note.querySelector(".l-note")){
@@ -513,9 +457,17 @@ mark.live{background:var(--mark-live)}
   }
 })();
 </script>
+<script src="../l/egov.js?v=1.3.0"></script>
+<script src="../l/quick-data.js?v=1.3.0"></script>
+<script src="../l/rules-snapshot.js?v=1.3.0"></script>
+<script src="../l/en-data.js?v=1.3.0"></script>
+<script src="../l/fav.js?v=1.3.0"></script>
+<script src="../l/voice.js?v=1.3.0"></script>
+<script src="../l/bar.js?v=1.3.0"></script>
+<script src="../l/rule.js?v=1.3.0"></script>
 <!-- 法令集とそろえる ここまで -->
 <!-- ページ用スクリプト ここから -->
-<script>/* rule-page-script 1.20.0 */
+<script>/* rule-page-script 1.21.0 */
 (function(){
   "use strict";
   var doc = document.getElementById("doc");
@@ -524,6 +476,9 @@ mark.live{background:var(--mark-live)}
   var crumb = document.getElementById("crumb");
   var toc = document.getElementById("toc");
   var toast = document.getElementById("toast");
+  /* 法令集と共通の部品（../l/rule.js）。読めているときは、上の帯・123・かっこ内省略のボタンと、
+     「/」で移る検索窓は、あちらが受け持つ。読めないときは null で、このスクリプトだけで動く */
+  var RULE = (typeof JSARule === "object" && JSARule.on) ? JSARule : null;
   var pristine = doc.innerHTML;
   var hits = [];
   var cursor = -1;
@@ -753,7 +708,7 @@ mark.live{background:var(--mark-live)}
   var modeLabel = null;
 
   function buildSwitch(){
-    if (!numeralBtn) return;
+    if (!numeralBtn || RULE) return;
     var style = document.createElement("style");
     style.textContent = SWITCH_CSS;
     document.head.appendChild(style);
@@ -775,7 +730,7 @@ mark.live{background:var(--mark-live)}
   }
 
   function paintSwitch(useArabic){
-    if (!numeralBtn) return;
+    if (!numeralBtn || RULE) return;
     var kan = numeralBtn.querySelector(".seg-kan");
     var num = numeralBtn.querySelector(".seg-num");
     if (kan) kan.classList.toggle("on", !useArabic);
@@ -790,15 +745,17 @@ mark.live{background:var(--mark-live)}
   var original = doc.innerHTML;        /* 漢数字のままの原本。戻すときに使う */
   var tocOriginal = toc ? toc.innerHTML : "";
   var arabicOn = numeralBtn.getAttribute("aria-pressed") === "true";
+  var omitOn = !!RULE && document.getElementById("omit").getAttribute("aria-pressed") === "true";
 
   function applyNumeral(useArabic){
     var term = input.value;
     doc.innerHTML = original;          /* いったん原本に戻してから作り直す */
     if (toc) toc.innerHTML = tocOriginal;
-    var nodes = doc.querySelectorAll(".art-no");
+    /* 漢数字のときは、原本の表記のまま（条名を算用数字で書いている規則もあるので、書き換えない） */
+    var nodes = useArabic ? doc.querySelectorAll(".art-no") : [];
     for (var i = 0; i < nodes.length; i++){
       var el = nodes[i];
-      var v = useArabic ? el.getAttribute("data-num") : el.getAttribute("data-kan");
+      var v = el.getAttribute("data-num");
       if (v) el.textContent = v;
     }
     if (useArabic){
@@ -808,23 +765,31 @@ mark.live{background:var(--mark-live)}
       if (toc) convertIn(toc, "a");
     }
     arabicOn = useArabic;
+    if (omitOn) RULE.fold(doc);        /* かっこ内省略 */
     numeralBtn.setAttribute("aria-pressed", useArabic ? "true" : "false");
     paintSwitch(useArabic);
     pristine = doc.innerHTML;
     if (term) highlight(term);         /* 検索中なら色付けを掛け直す */
+    watch();
   }
-  numeralBtn.addEventListener("click", function(){
+  if (RULE) RULE.view = function(useArabic, omit){
+    var keep = topItem();
+    omitOn = omit;
+    applyNumeral(useArabic);
+    holdItem(keep);
+  };
+  else numeralBtn.addEventListener("click", function(){
     var keep = topItem();              /* 見ていた条(下の「条へ飛んだときの位置合わせ」) */
     applyNumeral(!arabicOn);
     try { localStorage.setItem("rule-numeral", arabicOn ? "1" : "0"); } catch(e){}
     holdItem(keep);
   });
-  try {
+  if (!RULE) try {
     /* 既定の表記は原本に合わせてある。前回の切り替えが残っていればそれに従う */
     var saved = localStorage.getItem("rule-numeral");
     if (saved === "1" || saved === "0") arabicOn = saved === "1";
   } catch(e){}
-  if (arabicOn) applyNumeral(true);      /* 本文の番号も表記をそろえる */
+  if (arabicOn || omitOn) applyNumeral(arabicOn);      /* 本文の番号も表記をそろえる */
   else paintSwitch(false);
 
   /* ---------------------------------------------- 条へ飛んだときの位置合わせ */
@@ -835,8 +800,10 @@ mark.live{background:var(--mark-live)}
   function fitBand(){
     if (!topBar) return;
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    var need = Math.max(5.5 * rem, topBar.offsetHeight - 6 * rem + 12);
+    /* 共通の部品があるときは、法令集と同じく帯のすぐ下に出す（条の側の余白は、見た目の定義で0にしてある） */
+    var need = RULE ? topBar.offsetHeight + .6 * rem : Math.max(5.5 * rem, topBar.offsetHeight - 6 * rem + 12);
     document.documentElement.style.scrollPaddingTop = Math.round(need) + "px";
+    if (locate.ready && Math.abs(locate.band - topBar.offsetHeight) > 4) watch();      /* 今の位置は、帯のすぐ下の条で見る */
   }
   var movedByReader = false;           /* 読む人が自分で動かした後は、合わせ直さない */
   ["wheel", "touchstart", "keydown", "mousedown"].forEach(function(n){
@@ -858,6 +825,7 @@ mark.live{background:var(--mark-live)}
     t.scrollIntoView({block:"start", behavior:"instant"});
     clearBand(t);
   }
+  if (RULE) RULE.place = function(t){ fitBand(); placeTarget(t); };
   /* 表記の切り替えで本文を作り直すと、行の折り返しが変わって全体の高さが変わる。
      切り替えの前に帯のすぐ下にあった条を覚えておき、後で同じ位置に戻す */
   function topItem(){
@@ -966,7 +934,7 @@ mark.live{background:var(--mark-live)}
     doc.innerHTML = pristine;
     hits = [];
     cursor = -1;
-    if (!terms.length){ hitLabel.textContent = ""; refreshToc("", []); return; }
+    if (!terms.length){ hitLabel.textContent = ""; refreshToc("", []); watch(); return; }
     var walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT, {
       acceptNode: function(n){
         if (!n.nodeValue || !hasAny(n.nodeValue, terms)) return NodeFilter.FILTER_REJECT;
@@ -992,6 +960,8 @@ mark.live{background:var(--mark-live)}
       if (pos < text.length) frag.appendChild(document.createTextNode(text.slice(pos)));
       t.parentNode.replaceChild(frag, t);
     }
+    if (omitOn) hits.forEach(RULE.unfold);      /* 省略したかっこの中で当たったときは、そのかっこを開く */
+    watch();
     hitLabel.textContent = hits.length ? "1 / " + hits.length : "該当なし";
     refreshToc(raw, terms);
     if (hits.length){ cursor = 0; focusHit(0, false); }
@@ -1090,7 +1060,7 @@ mark.live{background:var(--mark-live)}
   document.getElementById("prev").addEventListener("click", function(){ focusHit(cursor - 1); });
   document.getElementById("next").addEventListener("click", function(){ focusHit(cursor + 1); });
   document.addEventListener("keydown", function(e){
-    if (e.key === "/" && e.target === document.body){ e.preventDefault(); input.focus(); }
+    if (!RULE && e.key === "/" && e.target === document.body){ e.preventDefault(); input.focus(); }
   });
 
   /* -------------------------------------------------- リンクのコピー・共有 */
@@ -1123,36 +1093,52 @@ mark.live{background:var(--mark-live)}
   }
 
   /* ------------------------------------------------ 現在位置の表示と目次連動 */
-  var watched = doc.querySelectorAll(".art[id], .div-head[id]");
-  var tocLinks = {};
-  var links = toc.querySelectorAll("a[href^='#']");
-  for (var i = 0; i < links.length; i++) tocLinks[links[i].getAttribute("href").slice(1)] = links[i];
-  var currentLink = null;
-  if ("IntersectionObserver" in window){
-    var visible = [];
-    var io = new IntersectionObserver(function(entries){
-      for (var i = 0; i < entries.length; i++){
-        var id = entries[i].target.id;
-        var at = visible.indexOf(id);
-        if (entries[i].isIntersecting){ if (at < 0) visible.push(id); }
-        else if (at >= 0){ visible.splice(at, 1); }
-      }
-      if (!visible.length) return;
-      var first = null;
-      for (var k = 0; k < watched.length; k++){
-        if (visible.indexOf(watched[k].id) >= 0){ first = watched[k]; break; }
-      }
-      if (!first) return;
-      crumb.textContent = first.getAttribute("data-path") || "";
-      var link = tocLinks[first.id];
-      if (link && link !== currentLink){
-        if (currentLink) currentLink.classList.remove("current");
-        link.classList.add("current");
-        currentLink = link;
-      }
-    }, {rootMargin:"-20% 0px -70% 0px"});
-    for (var w = 0; w < watched.length; w++) io.observe(watched[w]);
+  /* 検索・表記の切り替えで本文と目次を作り直すたびに、見張り直す */
+  var watched = [], tocLinks = {}, currentLink = null, visible = [], io = null;
+  function pathOf(el){
+    var path = el.getAttribute("data-path") || "", head = el.querySelector(".art-head");
+    return head ? (path ? path + "　＞　" : "") + head.textContent.trim() : path;
   }
+  function locate(entries){
+    for (var i = 0; i < entries.length; i++){
+      var id = entries[i].target.id;
+      var at = visible.indexOf(id);
+      if (entries[i].isIntersecting){ if (at < 0) visible.push(id); }
+      else if (at >= 0){ visible.splice(at, 1); }
+    }
+    if (!visible.length) return;
+    var first = null;
+    for (var k = 0; k < watched.length; k++){
+      if (visible.indexOf(watched[k].id) >= 0){ first = watched[k]; break; }
+    }
+    if (!first) return;
+    crumb.textContent = pathOf(first);
+    var link = tocLinks[first.id];
+    if (link && link !== currentLink){
+      if (currentLink) currentLink.classList.remove("current");
+      link.classList.add("current");
+      currentLink = link;
+    }
+  }
+  function watch(){
+    if (!("IntersectionObserver" in window)) return;
+    if (!locate.ready) return;
+    if (io) io.disconnect();
+    visible = []; tocLinks = {}; currentLink = null;
+    var band = locate.band = topBar ? topBar.offsetHeight : 0;
+    watched = doc.querySelectorAll(".art[id], .div-head[id]");
+    var links = toc.querySelectorAll("a[href^='#']"), i;
+    for (i = 0; i < links.length; i++){
+      if (links[i].closest(".toc-fav")) continue;      /* 目次の上の「お気に入りの条」は、目印を付ける相手ではない */
+      links[i].classList.remove("current");
+      tocLinks[links[i].getAttribute("href").slice(1)] = links[i];
+    }
+    io = new IntersectionObserver(locate, {rootMargin:
+      "-" + (band + 10) + "px 0px -" + Math.max(0, window.innerHeight - band - 90) + "px 0px"});
+    for (i = 0; i < watched.length; i++) io.observe(watched[i]);
+  }
+  locate.ready = true;
+  watch();
 
   /* -------------------------------------------------------- 目次の開閉（狭幅） */
   var opener = document.getElementById("toc-open");

@@ -1,4 +1,4 @@
-/* お気に入り　fav.js 1.2.0　sympos㈱
+/* お気に入り　fav.js 1.3.0　sympos㈱
    法令集（この l フォルダ）と規則集（../r/番号.html）で共通に使う。
    ・登録できるもの：法令、法令の条、規則、規則の条
    ・一覧に並べるのは法令と規則だけ。条は、その法令（規則）を開いたときに、目次の上に出す
@@ -121,85 +121,6 @@ var JSAFav = (function () {
   addEventListener("storage", function (e) { if (e.key === KEY || e.key === null) tell(); });   // ほかのタブでの登録
   addEventListener("pageshow", function (e) { if (e.persisted) tell(); });                       // 「戻る」で戻ったとき
 
-  /* ---------- 規則集の規則のページ（../r/番号.html。ページの部品から呼ばれる） ---------- */
-  var TOC_CSS = ".toc-fav{position:sticky;top:0;z-index:1;max-height:min(11rem,35vh);overflow-y:auto;background:var(--paper);"
-    + "padding:.3rem 0 .5rem;margin:0 0 .8rem;border-bottom:1px solid var(--rule)}.toc-fav[hidden]{display:none}"
-    + ".toc .toc-fav h2{color:#9a5b00;margin:0 0 .2rem}.toc .toc-fav a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}";
-  function rulePage(listUrl) {
-    var m = /(?:^|\/)(\d{3,6})(?:\.html?)?$/.exec(location.pathname), doc = document.getElementById("doc");
-    var h1 = document.querySelector(".doc-head h1"), toast = document.getElementById("toast"), t = 0;
-    if (!m || !doc || !h1 || document.getElementById("fav-style")) return;
-    var name = h1.textContent.trim(), self = { k: "r", i: m[1], a: "", n: name, c: "" };
-    var st = document.createElement("style");
-    st.id = "fav-style";
-    st.textContent = TOC_CSS + ".art-tools .fav.on{visibility:visible;color:#9a5b00}"
-      + "@media (min-width:901px){.art-tools .fav{align-self:flex-start;padding-left:0;padding-right:0}}"   // 条名にくっつかないように左へ寄せる
-      + ".fav-all{font:inherit;cursor:pointer;background:none;border:1px solid var(--rule);border-radius:2px;color:var(--accent);padding:.05rem .5rem;white-space:nowrap}"
-      + ".fav-all:hover{border-color:var(--accent)}.fav-all.on{color:#9a5b00;border-color:#e6c36a;background:#fff4d6}"
-      + "@media print{.fav-all{display:none}}";
-    document.head.appendChild(st);
-    function say(s) { if (!toast) return; toast.textContent = s; toast.classList.add("show"); clearTimeout(t); t = setTimeout(function () { toast.classList.remove("show"); }, 2200); }
-    function artOf(art) {
-      var k = /^a(\d+(?:-\d+)*)$/.exec(art.id || "");   // 本則の条だけ（附則の条・条のない規則の本文は、条番号で言えないので対象にしない）
-      if (!k) return null;
-      var c = art.querySelector(".art-head .caption, p.caption");
-      return { k: "r", i: m[1], a: k[1].replace(/-/g, "_"), n: name, c: c ? c.textContent.trim() : "" };
-    }
-    // 検索・表記の切り替えで本文が作り直されるたびに、ボタンを付け直す
-    function buttons() {
-      var arts = doc.querySelectorAll("article.art"), i, x, tools, b;
-      for (i = 0; i < arts.length; i++) {
-        tools = arts[i].querySelector(".art-tools"); x = tools && artOf(arts[i]);
-        if (!x) continue;
-        b = tools.querySelector("button.fav");
-        if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "fav"; tools.insertBefore(b, tools.firstChild); }
-        b.textContent = "";   // 下の paintAll で書く
-      }
-    }
-    function paintAll() {
-      var bs = doc.querySelectorAll(".art-tools .fav"), i, x;
-      for (i = 0; i < bs.length; i++) {
-        x = artOf(bs[i].closest("article.art"));
-        if (bs[i].textContent && bs[i].classList.contains("on") === has(x)) continue;
-        paint(bs[i], x);
-      }
-      paint(all, self);
-      var n = laws().length;
-      link.textContent = "お気に入り" + (n ? "（" + n + "）" : "");
-      drawToc();
-    }
-    var meta = document.querySelector(".doc-head .meta"), all = document.createElement("button"), link = document.createElement("a");
-    all.type = "button"; all.className = "fav-all";
-    if (meta) { meta.appendChild(document.createTextNode("　／　")); meta.appendChild(all); }
-    link.className = "home-link l-fav"; link.href = listUrl; link.title = "お気に入りに登録した法令・規則の一覧を開きます（このサイトのトップ）";
-    var homes = document.querySelectorAll(".crumb-row .sw, .crumb-row .home-link"), last = homes[homes.length - 1];
-    if (last) { last.parentNode.insertBefore(link, last.nextSibling); last.parentNode.insertBefore(document.createTextNode(" "), link); }
-    // 目次の上の「お気に入りの条」。表記の切り替えで目次が作り直されたら、付け直す
-    var toc = document.getElementById("toc"), box = document.createElement("div");
-    box.className = "toc-fav";
-    function drawToc() {
-      if (!toc) return;
-      if (toc.firstChild !== box) toc.insertBefore(box, toc.firstChild);
-      tocBox(box, "r", m[1], function (x) { return "#a" + x.a.replace(/_/g, "-"); });
-    }
-    if (toc) new MutationObserver(function () { if (toc.firstChild !== box) drawToc(); }).observe(toc, { childList: true });
-    function flip(x) { var r = toggle(x); say(r === "on" || r === "off" ? label(x) + "：" + MSG[r] : MSG[r]); }
-    all.addEventListener("click", function () { press(all, self, function () { flip(self); }); });
-    doc.addEventListener("click", function (e) {
-      var b = e.target.closest ? e.target.closest(".art-tools .fav") : null;
-      if (b) flip(artOf(b.closest("article.art")));
-    });
-    subs.push(paintAll);
-    buttons();
-    var caps = {}, arts = doc.querySelectorAll("article.art"), i, x;
-    for (i = 0; i < arts.length; i++) { x = artOf(arts[i]); if (x) caps[x.a] = x.c; }
-    // 見出しは、原本の表記（漢数字）のときだけ控えに写す（「123」の表示のときは、そのままにする）
-    var sw = document.getElementById("numeral");
-    refresh("r", m[1], name, sw && sw.getAttribute("aria-pressed") === "true" ? {} : caps);
-    paintAll();
-    new MutationObserver(function () { buttons(); paintAll(); }).observe(doc, { childList: true });
-  }
-
-  return { laws: laws, arts: arts, artLabel: artLabel, bare: bare, press: press, tocBox: tocBox, has: has, toggle: toggle, clear: clear, label: label, paint: paint, refresh: refresh, rulePage: rulePage,
+  return { laws: laws, arts: arts, artLabel: artLabel, bare: bare, press: press, tocBox: tocBox, has: has, toggle: toggle, clear: clear, label: label, paint: paint, refresh: refresh,
     msg: MSG, max: MAX, onChange: function (f) { subs.push(f); } };
 })();
